@@ -43,7 +43,7 @@ flowchart TB
     end
 
     subgraph data["Persistence"]
-        DB[("SQLite<br/>19 tables<br/>db.js")]
+        DB[("SQLite<br/>20 tables<br/>db.js")]
     end
 
     EXT["Jitsi Meet<br/>video rooms"]

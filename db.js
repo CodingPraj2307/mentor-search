@@ -219,6 +219,21 @@ CREATE TABLE IF NOT EXISTS answers (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_answers_one_accepted
   ON answers(question_id) WHERE is_accepted = 1;
 
+-- Skill endorsements. Someone you have actually completed a session with can
+-- vouch for one of the skills on your profile. The composite primary key is the
+-- fact being recorded, and it stops the same person endorsing the same skill
+-- twice without needing a check in application code.
+CREATE TABLE IF NOT EXISTS endorsements (
+  endorser_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endorsee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  skill       TEXT NOT NULL COLLATE NOCASE,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  PRIMARY KEY (endorser_id, endorsee_id, skill),
+  CHECK (endorser_id <> endorsee_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_endorsements_endorsee ON endorsements(endorsee_id, skill);
+
 CREATE INDEX IF NOT EXISTS idx_questions_feed ON questions(visibility, hidden, created_at);
 CREATE INDEX IF NOT EXISTS idx_answers_question ON answers(question_id, hidden);
 

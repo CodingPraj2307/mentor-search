@@ -58,6 +58,10 @@ On the login page you can click any demo email to fill in the form.
 - **Public or private questions**: each question is public to members, or private to the asker and the mentors they are connected to. The rule lives in one place (`lib/services.js`) and is applied by the list, the page and search alike, so a private question cannot leak. Someone who may not read one gets a 404 rather than a page confirming it exists.
 - **Site-wide search** (`/search`): mentors, questions and forum posts together, filterable by type. LIKE wildcards in the query are escaped, and question results are filtered in SQL by the same visibility rule.
 
+### Profile depth
+- **Profile completeness**: each role is scored against the fields that actually affect matching, and the dashboard names the single most useful next step rather than a bare percentage.
+- **Skill endorsements**: someone you have completed a session with can vouch for a skill you list. Endorsements are a toggle, can only be given after a real session, can never be given to yourself, and can only name a skill the person actually lists. A composite primary key makes a duplicate impossible.
+
 ### Engagement features
 - **Pick-3 onboarding**: new students choose at least three fields of interest, can add skill tags, and are then shown matched mentors right away.
 - **Saved mentors**: students can bookmark mentor cards to come back to later (`/saved`).
@@ -84,7 +88,7 @@ On the login page you can click any demo email to fill in the form.
 ## Architecture
 ```
 server.js            Express setup, security headers, sessions, view helpers
-db.js                SQLite schema (19 tables) + query helpers
+db.js                SQLite schema (20 tables) + query helpers
 seed.js              Fictional demo data
 lib/security.js      Password hashing, auth/role middleware, CSRF, login throttling
 lib/session-store.js Stores login sessions in SQLite
@@ -95,7 +99,7 @@ public/              CSS + small JavaScript (works without JS; JS adds live chat
 test/app.test.js     End-to-end tests
 ```
 
-**Database tables (19):** users, profiles, availability, mentorship_requests, sessions, session_messages, reviews, forum_groups, forum_posts, forum_replies, resume_reviews, reports, notifications, email_outbox, audit_log, saved_mentors, questions, answers, web_sessions.
+**Database tables (20):** users, profiles, availability, mentorship_requests, sessions, session_messages, reviews, forum_groups, forum_posts, forum_replies, resume_reviews, reports, notifications, email_outbox, audit_log, saved_mentors, questions, answers, endorsements, web_sessions.
 
 ### Design documents
 | Document | What it covers |

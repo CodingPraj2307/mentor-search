@@ -135,7 +135,7 @@
   <% if (completeness < 100) { %>
     <a class="nudge" href="/profile/edit">
       <span class="nudge-ring" style="--p:<%= completeness %>"><b><%= completeness %>%</b></span>
-      <span><strong>Finish your profile</strong><small>Complete profiles get <%= isMentee ? 'better mentor matches' : 'more mentee requests' %>.</small></span>
+      <span><strong>Finish your profile</strong><small><%= completion.next ? completion.next.label : 'Complete profiles get ' + (isMentee ? 'better mentor matches' : 'more mentee requests') %> · <%= completion.done %> of <%= completion.total %> done</small></span>
       <span class="row-go">›</span>
     </a>
   <% } %>

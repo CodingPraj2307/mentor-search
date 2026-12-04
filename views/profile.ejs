@@ -68,6 +68,34 @@
         <ol class="agenda"><% topics.slice(0, 8).forEach(t => { %><li><%= t.length <= 3 ? t.toUpperCase() : t.replace(/\b\w/g, c => c.toUpperCase()) %></li><% }) %></ol>
       <% } %>
       <% if (!isMentorProfile && person.career_goals) { %><h3>Career goals</h3><p class="pre"><%= person.career_goals %></p><% } %>
+
+      <% if (endorsements.length) { %>
+        <h3 id="skills">Skills<%= endorsements.some(e => e.count) ? ' and endorsements' : '' %></h3>
+        <% if (canEndorse) { %>
+          <p class="small muted">You have had a session with <%= first %>, so you can vouch for what they are good at.</p>
+        <% } %>
+        <ul class="endorse-list">
+          <% endorsements.forEach(e => { %>
+            <li class="endorse-row">
+              <span class="endorse-skill"><%= e.skill.length <= 3 ? e.skill.toUpperCase() : e.skill.replace(/\b\w/g, c => c.toUpperCase()) %></span>
+              <% if (e.count) { %>
+                <span class="endorse-count" title="<%= e.count %> endorsement<%= e.count === 1 ? '' : 's' %>"><%= e.count %></span>
+              <% } %>
+              <% if (canEndorse) { %>
+                <form method="post" action="/users/<%= person.id %>/endorse" class="inline-form push-right">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="skill" value="<%= e.skill %>">
+                  <button class="endorse-btn <%= e.endorsedByViewer ? 'on' : '' %>" type="submit"
+                          aria-pressed="<%= e.endorsedByViewer %>">
+                    <%- icon(e.endorsedByViewer ? 'check' : 'plus', 14) %>
+                    <%= e.endorsedByViewer ? 'Endorsed' : 'Endorse' %>
+                  </button>
+                </form>
+              <% } %>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
     </div>
     <div class="detail-card">
       <h3>Details</h3>

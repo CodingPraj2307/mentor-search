@@ -44,9 +44,11 @@ router.get('/dashboard', requireLogin, (req, res) => {
                        WHERE m.${col} = ? AND m.status = 'pending' ORDER BY m.created_at DESC`, u.id);
   const resumeOpen = one(`SELECT COUNT(*) n FROM resume_reviews WHERE ${col} = ? AND status = 'requested'`, u.id).n;
   const profile = one('SELECT * FROM profiles WHERE user_id = ?', u.id) || {};
-  const completeness = ['headline', 'bio', 'industry', 'interests', u.role === 'mentor' ? 'job_title' : 'career_goals']
-    .filter(f => profile[f]).length * 20;
-  const data = { title: 'Dashboard', upcoming, needsReview, connections, pending, resumeOpen, profile, completeness };
+  // Scored against the fields that actually matter for this role, with the
+  // single most useful next step named (lib/services.js).
+  const completion = svc.profileCompleteness(u);
+  const completeness = completion.percent;
+  const data = { title: 'Dashboard', upcoming, needsReview, connections, pending, resumeOpen, profile, completeness, completion };
   data.badges = svc.badges(u);
   data.minutesMet = one(`SELECT COALESCE(SUM(duration_min),0) n FROM sessions WHERE ${col} = ? AND status = 'completed'`, u.id).n;
   if (u.role === 'mentee') {
@@ -192,7 +194,46 @@ router.get('/users/:id', requireLogin, (req, res) => {
     ? !!one('SELECT 1 FROM saved_mentors WHERE mentee_id = ? AND mentor_id = ?', req.user.id, person.id) : false;
   const menteeCount = person.role === 'mentor'
     ? one(`SELECT COUNT(*) n FROM mentorship_requests WHERE mentor_id = ? AND status = 'accepted'`, person.id).n : 0;
-  res.render('profile', { title: person.name, person, reviews, stats, availability, relationship, completed, saved, menteeCount, WEEKDAYS: svc.WEEKDAYS });
+  const endorsements = svc.endorsementsFor(person.id, req.user.id);
+  // Endorsing is only offered to someone who has actually met this person.
+  const canEndorse = person.id !== req.user.id && svc.hasCompletedSessionTogether(req.user.id, person.id);
+  res.render('profile', { title: person.name, person, reviews, stats, availability, relationship, completed, saved, menteeCount, endorsements, canEndorse, WEEKDAYS: svc.WEEKDAYS });
+});
+
+// Endorse one of the skills on someone's profile. Allowed only after a session
+// the two of them actually completed together; the composite primary key on
+// endorsements makes a second endorsement of the same skill a no-op.
+router.post('/users/:id/endorse', requireLogin, (req, res) => {
+  const person = one(`SELECT u.id, u.name, p.interests FROM users u
+                      LEFT JOIN profiles p ON p.user_id = u.id
+                      WHERE u.id = ? AND u.status = 'active' AND u.role <> 'admin'`, req.params.id);
+  const skill = String(req.body.skill || '').trim().slice(0, 60);
+  const back = `/users/${req.params.id}#skills`;
+  if (!person || !skill) return res.redirect(back);
+
+  if (person.id === req.user.id) {
+    req.session.flash = { type: 'error', text: 'You cannot endorse your own skills.' };
+    return res.redirect(back);
+  }
+  if (!svc.hasCompletedSessionTogether(req.user.id, person.id)) {
+    req.session.flash = { type: 'error', text: 'You can endorse someone once you have completed a session together.' };
+    return res.redirect(back);
+  }
+  // Only skills the person actually lists can be endorsed, so nobody can add
+  // arbitrary text to someone else's profile.
+  if (!svc.tags(person.interests).includes(skill.toLowerCase())) return res.redirect(back);
+
+  const existing = one('SELECT 1 FROM endorsements WHERE endorser_id = ? AND endorsee_id = ? AND skill = ?',
+    req.user.id, person.id, skill);
+  if (existing) {
+    run('DELETE FROM endorsements WHERE endorser_id = ? AND endorsee_id = ? AND skill = ?', req.user.id, person.id, skill);
+    req.session.flash = { type: 'success', text: `Endorsement for "${skill}" removed.` };
+  } else {
+    run('INSERT INTO endorsements (endorser_id, endorsee_id, skill) VALUES (?, ?, ?)', req.user.id, person.id, skill);
+    svc.notify(person.id, `${req.user.name} endorsed you for ${skill}.`, `/users/${person.id}#skills`, 'You were endorsed');
+    req.session.flash = { type: 'success', text: `You endorsed ${person.name.split(' ')[0]} for "${skill}".` };
+  }
+  res.redirect(back);
 });
 
 // ---------- Mentor availability ----------

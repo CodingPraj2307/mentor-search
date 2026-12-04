@@ -1719,3 +1719,16 @@ a { color: var(--cobalt); }
   .q-toolbar { align-items: stretch; }
   .search-bar { flex-wrap: wrap; border-radius: var(--radius-lg); }
 }
+
+/* Skill endorsements on a profile */
+.endorse-list { list-style: none; padding: 0; margin: 10px 0 0; }
+.endorse-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.endorse-row:last-child { border-bottom: 0; }
+.endorse-skill { font-weight: 700; color: var(--violet-ink); }
+.endorse-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px;
+  background: var(--violet-wash); color: var(--violet-ink); border-radius: 99px; font-size: .78rem; font-weight: 800; }
+.endorse-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--surface);
+  border: 1.5px solid var(--line-strong); color: var(--violet-ink); font: inherit; font-weight: 700;
+  font-size: .82rem; padding: 5px 13px; border-radius: 99px; cursor: pointer; }
+.endorse-btn:hover { border-color: var(--violet); }
+.endorse-btn.on { background: var(--green-tint); border-color: var(--green); color: var(--green-ink); }

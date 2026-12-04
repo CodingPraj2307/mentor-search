@@ -401,3 +401,37 @@ test('session state: a browser with no cookies is told why login fails', async (
   assert.equal(res.status, 401);
   assert.match(text, /Cookies are turned off/);
 });
+
+test('endorsements: only after a completed session, and never your own skills', async () => {
+  const { one } = require('../db');
+  const aiden = client();
+  await aiden.login(demo('aiden'));
+  const priyaId = one('SELECT id FROM users WHERE email = ?', demo('priya')).id;
+  const jamesId = one('SELECT id FROM users WHERE email = ?', demo('james')).id;
+  const aidenId = one('SELECT id FROM users WHERE email = ?', demo('aiden')).id;
+
+  // Aiden and Priya have completed sessions in the demo data, so the button shows.
+  const priyaPage = await aiden.get(`/users/${priyaId}`);
+  assert.match(priyaPage.text, /Endorse/);
+  const skill = priyaPage.text.match(/name="skill" value="([^"]+)"/)[1];
+
+  await aiden.post(`/users/${priyaId}/endorse`, { skill });
+  assert.equal(one('SELECT COUNT(*) n FROM endorsements WHERE endorsee_id = ?', priyaId).n, 1);
+
+  // Endorsing again removes it (the button is a toggle), and the composite
+  // primary key means it can never be recorded twice anyway.
+  await aiden.post(`/users/${priyaId}/endorse`, { skill });
+  assert.equal(one('SELECT COUNT(*) n FROM endorsements WHERE endorsee_id = ?', priyaId).n, 0);
+
+  // No completed session with James, so endorsing him is refused.
+  await aiden.post(`/users/${jamesId}/endorse`, { skill: 'law' });
+  assert.equal(one('SELECT COUNT(*) n FROM endorsements WHERE endorsee_id = ?', jamesId).n, 0);
+
+  // You cannot endorse yourself.
+  await aiden.post(`/users/${aidenId}/endorse`, { skill: 'web development' });
+  assert.equal(one('SELECT COUNT(*) n FROM endorsements WHERE endorsee_id = ?', aidenId).n, 0);
+
+  // A skill the person does not list cannot be attached to their profile.
+  await aiden.post(`/users/${priyaId}/endorse`, { skill: 'underwater basket weaving' });
+  assert.equal(one(`SELECT COUNT(*) n FROM endorsements WHERE skill = 'underwater basket weaving'`).n, 0);
+});

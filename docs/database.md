@@ -1,6 +1,6 @@
 # Database design
 
-The schema is defined in one place, `db.js`, which creates it on first run. There are 19
+The schema is defined in one place, `db.js`, which creates it on first run. There are 20
 tables. Foreign keys are enforced (`PRAGMA foreign_keys = ON`) and the database runs in
 write-ahead logging mode so reads are not blocked by writes.
 
@@ -28,6 +28,8 @@ erDiagram
     users ||--o{ saved_mentors : "mentee bookmarks"
     users ||--o{ saved_mentors : "mentor is bookmarked"
 
+    users ||--o{ endorsements : "gives"
+    users ||--o{ endorsements : "receives"
     users ||--o{ questions : asks
     users ||--o{ answers : writes
     questions ||--o{ answers : receives
@@ -191,6 +193,12 @@ erDiagram
         INTEGER is_accepted "at most one per question"
         INTEGER hidden
     }
+    endorsements {
+        INTEGER endorser_id PK,FK
+        INTEGER endorsee_id PK,FK
+        TEXT skill PK
+        TEXT created_at
+    }
     web_sessions {
         TEXT sid PK
         TEXT data
@@ -249,6 +257,8 @@ The schema is in third normal form apart from the tagging exception noted above.
 | `UNIQUE` | `forum_groups.industry` | One forum per industry |
 | Composite primary key | `saved_mentors` | A mentor can be bookmarked once per student |
 | Partial `UNIQUE` index | `answers(question_id) WHERE is_accepted = 1` | A question can have at most one accepted answer |
+| Composite primary key | `endorsements(endorser_id, endorsee_id, skill)` | One person can endorse one skill on one profile once |
+| `CHECK (endorser_id <> endorsee_id)` | `endorsements` | Nobody endorses their own skills |
 | `CHECK` | role, status, format, rating, weekday | Invalid values are rejected by the database, not just the form |
 | `ON DELETE CASCADE` | most child rows | Deleting an account removes its sessions, messages and posts |
 | `ON DELETE SET NULL` | `reports.reporter_id`, `audit_log.admin_id` | Moderation history survives the deletion of the account that caused it |
