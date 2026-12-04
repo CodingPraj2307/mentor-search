@@ -11,8 +11,14 @@ repository root describes the whole service, so Render sets it up in one step.
 1. Sign in to Render with the GitHub account that owns the repository.
 2. **New → Blueprint**, pick `mentor-search`, and approve the plan it reads from
    `render.yaml`.
-3. Wait for the first build. Render assigns a URL like
-   `https://mentorshipmatch.onrender.com`.
+3. Wait for the first build.
+
+**The live site is https://mentorshipmatch-1ak6.onrender.com.**
+
+Render appends a random suffix when the plain name is already taken, and
+`mentorshipmatch.onrender.com` belongs to somebody else — very likely another team
+entering this same event, since the topic is public. Check the URL in the Render
+dashboard rather than assuming; the obvious one is not ours.
 
 Pushing to `main` redeploys automatically (`autoDeploy: true`).
 
@@ -46,7 +52,7 @@ Both are worth avoiding on judging day:
 
   ```bash
   # Edit with: crontab -e
-  */10 * * * * /usr/bin/curl -fsS https://YOUR-APP.onrender.com/healthz > /dev/null
+  */10 * * * * /usr/bin/curl -fsS https://mentorshipmatch-1ak6.onrender.com/healthz > /dev/null
   ```
 
   `/healthz` is deliberately cheap: it returns `{"ok":true}` without touching the

@@ -35,6 +35,9 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
+    // Served over HTTPS in production, so tell browsers never to try plain HTTP
+    // for this host again. Omitted locally, where there is no certificate.
+    ...(PRODUCTION ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
     'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; frame-ancestors 'none'; form-action 'self'",
   });
   next();
