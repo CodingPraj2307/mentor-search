@@ -3,3 +3,9 @@ data/
 .DS_Store
 .env
 *.log
+
+# Local tooling scratch data (not part of the application)
+.claude-flow/
+.swarm/
+.hive-mind/
+ruvector.db
