@@ -106,7 +106,7 @@ test/app.test.js     End-to-end tests
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | System diagram, how a request travels through the layers, design patterns used, the security model |
 | [docs/database.md](docs/database.md) | Conceptual model (entity-relationship diagram), why the schema is shaped this way, normalisation, keys, indexes |
-| [docs/deployment.md](docs/deployment.md) | Hosting on Railway, the persistent volume, environment variables |
+| [docs/deployment.md](docs/deployment.md) | Hosting on Render's free plan, the two limits that come with it, and what to switch to if a persistent database is needed |
 
 ## Accessibility
 The app uses semantic HTML landmarks and has a skip link. Every form field has a label, and keyboard focus is clearly visible. Star ratings can be set from the keyboard. The layout works on phones, and animations turn off for users who prefer reduced motion.

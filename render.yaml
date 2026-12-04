@@ -1,0 +1,33 @@
+# Render Blueprint. Render reads this when the repository is connected, so the
+# service, its health check and its secrets are all created in one step.
+#
+# The free instance type needs no payment method, which is why it is the one
+# used here. Two consequences are worth knowing before judging day, and both
+# are covered in docs/deployment.md:
+#   1. There is no persistent disk on the free plan, so the SQLite file is
+#      recreated (and re-seeded) whenever the instance restarts or redeploys.
+#   2. A free instance sleeps after 15 minutes without traffic and takes
+#      roughly a minute to wake up.
+services:
+  - type: web
+    name: mentorshipmatch
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # node:sqlite runs without an experimental flag from Node 24 onward.
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Generated once by Render and then held steady, so a redeploy does not
+      # sign everyone out. The app refuses to boot in production without it.
+      - key: SESSION_SECRET
+        generateValue: true
+      # Encrypts resume text at rest (lib/field-crypto.js).
+      - key: FIELD_ENCRYPTION_KEY
+        generateValue: true
