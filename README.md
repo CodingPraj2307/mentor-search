@@ -39,7 +39,7 @@ On the login page you can click any demo email to fill in the form.
 ### Required
 | Requirement | Where it lives |
 |---|---|
-| **User registration and login** | `routes/auth.js`. Passwords are hashed with scrypt and a per-user salt. Includes password rules, login throttling (5 failed tries means a 10-minute lockout), a new session ID on login, and accounts that persist across server restarts |
+| **User registration and login** | `routes/auth.js`. Passwords are hashed with scrypt and a per-user salt; resumes are encrypted at rest with AES-256-GCM. Includes password rules, login throttling (5 failed tries means a 10-minute lockout), a new session ID on login, and accounts that persist across server restarts |
 | **Mentor/mentee profile management** | `/profile/edit`, `/users/:id`. Each role gets its own fields: interests, career goals, school, industry, job title, experience, mentee capacity, and an "accepting mentees" toggle |
 | **Browse and request mentors** | `/mentors`: keyword search plus filters for field, rating, and "accepting mentees", with sorting. Requests require an introduction. Mentors accept or decline, and the app enforces their capacity |
 | **Session booking (video or chat)** | `/sessions/book/:id`. Mentors set weekly availability. The server checks that each booking is inside that availability, in the future, within 90 days, and doesn't overlap the mentor's or the student's other sessions. Video sessions get a private Jitsi Meet room. Chat sessions use a built-in live chat room |

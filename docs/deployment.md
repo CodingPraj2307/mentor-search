@@ -29,6 +29,7 @@ Then in the Railway dashboard:
 | `DB_PATH` | `/data/mentorshipmatch.db` | Puts the database on the volume |
 | `SESSION_SECRET` | output of `openssl rand -hex 32` | Signs session cookies. The app refuses to start without it in production |
 | `NODE_ENV` | `production` | Enables secure cookies and proxy trust |
+| `FIELD_ENCRYPTION_KEY` | *(optional)* another `openssl rand -hex 32` | Encrypts resume text at rest. Falls back to `SESSION_SECRET` if unset. Changing it makes existing resumes unreadable |
 | `ANTHROPIC_API_KEY` | *(optional)* | Em answers with the Claude API when set, and with the built-in rule-based guide when not |
 
 3. **Generate a domain.** Service → Settings → Networking → Generate Domain.

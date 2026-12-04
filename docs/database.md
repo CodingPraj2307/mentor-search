@@ -290,6 +290,16 @@ does not confirm that the question exists. Students may also set `profiles.visib
 `connections`, which hides their profile from members they are not working with; mentors
 stay listed so that they remain findable.
 
+## Encryption at rest
+
+Passwords are hashed with scrypt and never recovered. Resumes cannot be hashed, because a
+mentor has to read one back, so `resume_reviews.resume_text` is encrypted instead:
+AES-256-GCM, a fresh 12-byte IV per row, stored as `enc:v1:<iv>:<tag>:<ciphertext>`.
+GCM authenticates as well as encrypts, so a tampered row fails to decrypt rather than
+returning altered text, and `lib/field-crypto.js` reports that instead of showing
+ciphertext. Values written before encryption existed are returned unchanged, so the
+change needed no data migration.
+
 ## Schema changes
 
 The schema is created with `CREATE TABLE IF NOT EXISTS`, so starting the app against an

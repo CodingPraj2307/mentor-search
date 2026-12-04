@@ -49,12 +49,24 @@ router.post('/register', (req, res) => {
 
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect('/dashboard');
+  // Touching the session here forces a cookie to be issued even before the
+  // person signs in, so the POST can tell whether cookies come back.
+  req.session.seen = true;
   res.render('auth/login', { title: 'Log in', email: '', error: null });
 });
 
 router.post('/login', (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const render = (error) => res.status(401).render('auth/login', { title: 'Log in', email, error });
+
+  // The login form is only ever reached through GET /login, which always starts
+  // a session and sets a cookie. If the browser sends none back, cookies are
+  // blocked or disabled, and signing in cannot work. Saying so beats bouncing
+  // the person between the form and the dashboard with no explanation.
+  if (!req.headers.cookie) {
+    return render('Your browser is not accepting cookies, which MentorshipMatch needs to keep you signed in. Turn on cookies for this site (or leave private browsing) and try again.');
+  }
+
   if (sec.isLockedOut(req)) return render('Too many failed attempts. Please wait 10 minutes and try again.');
   const user = one('SELECT * FROM users WHERE email = ?', email);
   if (!user || !sec.verifyPassword(req.body.password || '', user.password_hash)) {

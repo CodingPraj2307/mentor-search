@@ -3,6 +3,7 @@ const router = require('express').Router();
 const { one, all, run } = require('../db');
 const { requireLogin, requireRole } = require('../lib/security');
 const svc = require('../lib/services');
+const { encryptField, decryptField } = require('../lib/field-crypto');
 
 // ---------- Browse & search mentors ----------
 router.get('/mentors', requireLogin, (req, res) => {
@@ -145,8 +146,10 @@ router.post('/resume', requireRole('mentee'), (req, res) => {
   else if (form.resume_text.length < 100) error = 'Paste your full resume (at least 100 characters).';
   else if (one(`SELECT id FROM resume_reviews WHERE mentee_id = ? AND mentor_id = ? AND status = 'requested'`, req.user.id, mentorId)) error = 'You already have an open resume review with this mentor.';
   if (error) return res.status(400).render('resume/new', { title: 'Request a resume review', mentors, selected: mentorId, form, error });
+  // The resume is the most identifying document a student gives us, so it is
+  // encrypted before it reaches the database (lib/field-crypto.js).
   const id = run('INSERT INTO resume_reviews (mentee_id, mentor_id, target_role, resume_text, questions) VALUES (?, ?, ?, ?, ?)',
-    req.user.id, mentorId, form.target_role, form.resume_text, form.questions).lastInsertRowid;
+    req.user.id, mentorId, form.target_role, encryptField(form.resume_text), form.questions).lastInsertRowid;
   svc.notify(mentorId, `${req.user.name} requested a resume review for "${form.target_role}".`, `/resume/${id}`, 'New resume review request');
   req.session.flash = { type: 'success', text: 'Resume sent for review.' };
   res.redirect(`/resume/${id}`);
@@ -157,6 +160,7 @@ router.get('/resume/:id', requireLogin, (req, res) => {
                   JOIN users a ON a.id = rr.mentee_id JOIN users b ON b.id = rr.mentor_id
                   WHERE rr.id = ? AND (rr.mentee_id = ? OR rr.mentor_id = ?)`, req.params.id, req.user.id, req.user.id);
   if (!rr) return res.status(404).render('error', { title: 'Not found', message: 'Resume review not found.' });
+  rr.resume_text = decryptField(rr.resume_text);
   res.render('resume/show', { title: `Resume review — ${rr.target_role}`, rr });
 });
 

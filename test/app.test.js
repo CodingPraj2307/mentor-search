@@ -83,8 +83,22 @@ test('login rejects wrong passwords and blocks CSRF-less posts', async () => {
   await c.get('/login');
   const r = await c.post('/login', { email: demo('aiden'), password: 'wrong' });
   assert.equal(r.status, 401);
-  const res = await fetch(base + '/login', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=a&password=b' });
-  assert.equal(res.status, 403);
+  // A POST with a session but a wrong token is a forged request: 403.
+  const forged = await fetch(base + '/login', {
+    method: 'POST', redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: 'mm.sid=s%3Anot-a-real-session' },
+    body: 'email=a&password=b&_csrf=wrong',
+  });
+  assert.equal(forged.status, 403);
+
+  // A POST with no cookie at all is blocked too, but is reported as cookies
+  // being turned off, which is what it almost always is.
+  const noCookie = await fetch(base + '/login', {
+    method: 'POST', redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=a&password=b',
+  });
+  assert.equal(noCookie.status, 401);
+  assert.match(await noCookie.text(), /Cookies are turned off/);
 });
 
 test('role-based access control', async () => {
@@ -339,4 +353,51 @@ test('search covers mentors, questions and forums, and respects visibility', asy
   const anon = client();
   const out = await anon.get('/search?q=Priya');
   assert.equal(out.status, 302);
+});
+
+test('sensitive data: resumes are encrypted at rest and still readable in the app', async () => {
+  const { one } = require('../db');
+  const { isEncrypted, decryptField, encryptField } = require('../lib/field-crypto');
+
+  const aiden = client();
+  await aiden.login(demo('aiden'));
+  await aiden.get('/resume/new');
+  // Trailing whitespace matters here: the route trims before storing, so the
+  // expected value has to be trimmed too.
+  const resume = ('TEST CANDIDATE\nLakeview High School\n\nEXPERIENCE\n' + 'Shelved books at the public library. '.repeat(4)).trim();
+  const r = await aiden.post('/resume', {
+    mentor_id: String(one(`SELECT id FROM users WHERE email = ?`, demo('priya')).id),
+    target_role: 'Library Page', resume_text: resume, questions: 'Is this too short?',
+  });
+  assert.equal(r.status, 302);
+
+  // What landed in the database must not be the resume itself.
+  const row = one(`SELECT resume_text FROM resume_reviews WHERE target_role = 'Library Page'`);
+  assert.ok(isEncrypted(row.resume_text), 'resume should be stored encrypted');
+  assert.doesNotMatch(row.resume_text, /TEST CANDIDATE/);
+  assert.equal(decryptField(row.resume_text), resume);
+
+  // The mentor still reads the real text through the app.
+  const priya = client();
+  await priya.login(demo('priya'));
+  assert.match((await priya.get(r.location)).text, /TEST CANDIDATE/);
+
+  // Tampered ciphertext fails closed rather than returning altered text.
+  const bad = encryptField('secret').slice(0, -4) + 'AAAA';
+  assert.match(decryptField(bad), /could not be decrypted/);
+
+  // Rows written before encryption existed are still readable.
+  assert.equal(decryptField('an old plain-text resume'), 'an old plain-text resume');
+});
+
+test('session state: a browser with no cookies is told why login fails', async () => {
+  // No cookie jar at all, which is what a browser with cookies blocked sends.
+  const res = await fetch(base + '/login', {
+    method: 'POST', redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email: demo('aiden'), password: 'Demo1234' }).toString(),
+  });
+  const text = await res.text();
+  assert.equal(res.status, 401);
+  assert.match(text, /Cookies are turned off/);
 });

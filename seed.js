@@ -1,6 +1,7 @@
 // Seeds the database with fictional demo data the first time the app runs.
 // Run `npm run reset` to wipe and reseed.
 const { one, run, transaction } = require('./db');
+const { encryptField } = require('./lib/field-crypto');
 const { hashPassword } = require('./lib/security');
 const { INDUSTRIES } = require('./lib/services');
 
@@ -139,13 +140,13 @@ function seed() {
     run(`INSERT INTO resume_reviews (mentee_id, mentor_id, target_role, resume_text, questions, status, feedback, score, created_at, completed_at)
          VALUES (?, ?, 'Summer Software Engineering Intern', ?, 'Is my projects section strong enough?', 'completed', ?, 4, ?, ?)`,
       S.Aiden, M.Priya,
-      'AIDEN BROOKS\nLakeview High School — Class of 2027 — GPA 3.8\n\nPROJECTS\nWeather App — JavaScript, OpenWeather API\nClub Website — HTML/CSS, used by 120 members\n\nEXPERIENCE\nTech Support Volunteer, Lakeview Library (2025–present)\n\nSKILLS\nJavaScript, HTML, CSS, Git',
+      encryptField('AIDEN BROOKS\nLakeview High School — Class of 2027 — GPA 3.8\n\nPROJECTS\nWeather App — JavaScript, OpenWeather API\nClub Website — HTML/CSS, used by 120 members\n\nEXPERIENCE\nTech Support Volunteer, Lakeview Library (2025–present)\n\nSKILLS\nJavaScript, HTML, CSS, Git'),
       'Strong start! 1) Add one measurable result to each project (users, load time, etc.). 2) Move Projects above Experience — it is your strongest section. 3) Add a link to your GitHub at the top. 4) List Python once you finish your next project.',
       dayOffset(-12, '09:00'), dayOffset(-10, '20:00'));
     run(`INSERT INTO resume_reviews (mentee_id, mentor_id, target_role, resume_text, questions, created_at)
          VALUES (?, ?, 'Clinical Research Assistant', ?, 'How should I describe lab work I did in a class?', ?)`,
       S.Maya, M.Marcus,
-      'MAYA JOHNSON\nState University — B.S. Biology, expected 2027\n\nEXPERIENCE\nCNA, Sunrise Senior Living (2024–present)\nPeer Tutor, Biology Department\n\nACTIVITIES\nPre-Med Society, Treasurer',
+      encryptField('MAYA JOHNSON\nState University — B.S. Biology, expected 2027\n\nEXPERIENCE\nCNA, Sunrise Senior Living (2024–present)\nPeer Tutor, Biology Department\n\nACTIVITIES\nPre-Med Society, Treasurer'),
       dayOffset(-1, '10:00'));
 
     // Notifications for the demo accounts

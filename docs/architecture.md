@@ -107,13 +107,17 @@ rubric asks for under Logical Design and Code Structures.
 - **Post/Redirect/Get.** Every mutation redirects afterwards, so a refresh cannot
   double-book a session or repost a message.
 - **Server-side session store.** Session data lives in SQLite (`web_sessions`); the cookie
-  carries only a signed identifier, so no user data rides in the browser.
+  carries only a signed identifier, so no user data rides in the browser. Sessions therefore
+  survive a restart or a redeploy, and a browser that refuses cookies is told exactly that
+  instead of being bounced between the form and the dashboard.
 
 ## Security model
 
 | Concern | How it is handled |
 |---|---|
 | Password storage | scrypt with a 16-byte random salt per user; compared with `timingSafeEqual` |
+| Resume contents at rest | AES-256-GCM per row with a random IV (`lib/field-crypto.js`); the key is derived from `FIELD_ENCRYPTION_KEY`, falling back to `SESSION_SECRET` |
+| Cookies disabled | A POST with no cookie is rejected and explained, rather than failing as a generic expired form |
 | Session hijacking | Session ID regenerated on login; `httpOnly`, `sameSite=lax`, `secure` in production |
 | Cross-site request forgery | Per-session token required on every state-changing POST |
 | Brute force | Five failed logins locks an account for ten minutes |
