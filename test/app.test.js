@@ -435,3 +435,26 @@ test('endorsements: only after a completed session, and never your own skills', 
   await aiden.post(`/users/${priyaId}/endorse`, { skill: 'underwater basket weaving' });
   assert.equal(one(`SELECT COUNT(*) n FROM endorsements WHERE skill = 'underwater basket weaving'`).n, 0);
 });
+
+test('recommendations: a well-matched mentor scores near the top of the scale', async () => {
+  const { one } = require('../db');
+  const svc = require('../lib/services');
+  const aiden = one('SELECT id FROM users WHERE email = ?', demo('aiden')).id;
+  const recs = svc.recommendMentors(aiden, 5);
+
+  assert.ok(recs.length, 'there should be mentors to recommend');
+  // The point of this test: the feed is headed "Best matches for you", so the
+  // best match has to actually look like one. Before the scoring was fixed,
+  // shared interests were divided by the mentee's total tag count, and the
+  // whole feed sat in the thirties.
+  assert.ok(recs[0].score >= 70, `top match scored only ${recs[0].score}`);
+  assert.ok(recs[0].reasons.length, 'a recommendation must explain itself');
+  // Scores are ordered, and nothing exceeds the scale.
+  for (let i = 1; i < recs.length; i++) assert.ok(recs[i].score <= recs[i - 1].score);
+  assert.ok(recs.every((r) => r.score >= 0 && r.score <= 100));
+
+  // Mentors the student is already working with are not re-recommended.
+  const connected = one(
+    `SELECT mentor_id FROM mentorship_requests WHERE mentee_id = ? AND status = 'accepted'`, aiden);
+  if (connected) assert.ok(!recs.some((r) => r.id === connected.mentor_id));
+});
