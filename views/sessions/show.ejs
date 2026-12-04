@@ -1,0 +1,125 @@
+<%- include('../partials/header') %>
+<% const meta = industryMeta(mentorInfo.industry); const total = series.reduce((a, x) => a + x.duration_min, 0);
+   const steps = [{ label: 'Book a\nSession', done: true }, { label: 'Attend the\nSession', done: s.status === 'completed' }, { label: 'Leave a\nReview', done: !!myReview }]; %>
+<section class="player">
+  <div class="player-inner">
+    <div class="player-left">
+      <div class="stage" style="background:<%= meta.from %>;color:<%= meta.ink %>">
+        <div class="stage-faces">
+          <span class="stage-face" style="background:<%= s.mentor_color %>"><%= initials(s.mentor_name) %></span>
+          <span class="stage-face" style="background:<%= s.mentee_color %>"><%= initials(s.mentee_name) %></span>
+        </div>
+        <% if (s.status === 'scheduled') { %>
+          <p class="stage-status"><%= minutesUntil > 10 ? 'Starts ' + (minutesUntil > 1440 ? 'in ' + Math.round(minutesUntil/1440) + ' day' + (Math.round(minutesUntil/1440) === 1 ? '' : 's') : minutesUntil > 60 ? 'in ' + Math.round(minutesUntil/60) + ' hours' : 'in ' + minutesUntil + ' minutes') : 'Your session is live' %></p>
+          <% if (s.format === 'video') { %><a class="btn btn-green btn-lg" href="<%= s.meeting_link %>" target="_blank" rel="noopener"><%- icon('video', 18) %> Join Video Call</a><% } else { %><a class="btn btn-green btn-lg" href="#tab-chat" data-tab-jump="chat"><%- icon('chat', 18) %> Open Chat Room</a><% } %>
+        <% } else if (s.status === 'completed') { %>
+          <p class="stage-status">Session complete</p>
+          <% if (!myReview) { %><a class="btn btn-green" href="#tab-reviews" data-tab-jump="reviews"><%- icon('star', 16) %> Leave a Review</a><% } %>
+        <% } else { %>
+          <p class="stage-status">Cancelled — <%= s.cancel_reason %></p>
+        <% } %>
+        <div class="stage-bar"><span><%- icon(s.format === 'video' ? 'video' : 'chat', 13) %> <%= s.format === 'video' ? 'Video' : 'Chat' %></span><span><%= fmtDateTime(s.scheduled_at) %></span><span><%= s.duration_min %> min</span></div>
+      </div>
+      <% if (mentorInfo.avg >= 4.8) { %><p class="staff-pick-inline">Top Mentor<i>.</i></p><% } %>
+      <h1 class="player-title"><%= s.topic %></h1>
+      <p class="player-sub"><a href="/users/<%= s.mentor_id %>"><%= s.mentor_name %></a>, <%= mentorInfo.job_title %><%= mentorInfo.company ? ' at ' + mentorInfo.company : '' %> · <span class="following">Connected</span> · with <%= s.mentee_name %></p>
+    </div>
+    <aside class="player-right">
+      <div class="lessons">
+        <h2><%= series.length %> Session<%= series.length === 1 ? '' : 's' %> <span>(<%= total %>m)</span></h2>
+        <ol>
+          <% series.forEach((x, i) => { %>
+            <li class="<%= x.id === s.id ? 'current' : '' %> <%= x.status %>"><a href="/sessions/<%= x.id %>"><span class="lesson-n"><%= x.id === s.id ? '▶' : (x.status === 'completed' ? '✓' : i + 1) %></span><span class="lesson-t"><%= x.topic %></span><span class="lesson-d"><%= x.duration_min %>m</span></a></li>
+          <% }) %>
+        </ol>
+      </div>
+      <div class="badge-hint"><span aria-hidden="true"><%- icon('medal', 26) %></span><p>Earn a <strong>Complete a Session</strong> badge by attending and reviewing this session.</p></div>
+      <ol class="tracker">
+        <% steps.forEach(st => { %><li class="<%= st.done ? 'done' : '' %>"><span></span><%= st.label.replace('\n', ' ') %></li><% }) %>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<section class="container" data-tabs>
+  <div class="tabbar">
+    <div role="tablist" aria-label="Session sections">
+      <button type="button" role="tab" class="tab active" data-tab="0" data-name="about" aria-selected="true" aria-controls="tab-about">About</button>
+      <button type="button" role="tab" class="tab" data-tab="1" data-name="chat" aria-selected="false" aria-controls="tab-chat">Chat <span class="count"><%= messages.length %></span></button>
+      <button type="button" role="tab" class="tab" data-tab="2" data-name="reviews" aria-selected="false" aria-controls="tab-reviews">Reviews</button>
+    </div>
+    <div class="tabbar-actions">
+      <% if (!isMentor) { %>
+        <form method="post" action="/mentors/<%= s.mentor_id %>/save" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-ghost-sm <%= saved ? 'is-saved' : '' %>" type="submit" data-bookmark aria-pressed="<%= saved %>"><%- icon('bookmark', 16) %> <span><%= saved ? 'Saved' : 'Save' %></span></button></form>
+      <% } %>
+      <button type="button" class="btn-ghost-sm" data-share>↗ Share</button>
+    </div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel" id="tab-about">
+    <div class="dash-grid">
+      <div>
+        <h2>About This Session</h2>
+        <p><%= s.mentee_name %> booked a <%= s.duration_min %>-minute <%= s.format === 'video' ? 'video call' : 'text chat' %> with <%= s.mentor_name %> to talk about <strong><%= s.topic %></strong>.</p>
+        <h3>Session tips</h3>
+        <ul><li>Come with 2–3 specific questions.</li><li>Keep all contact on MentorshipMatch.</li><li>Leave a review afterward — it helps other students.</li></ul>
+      </div>
+      <% if (s.status === 'scheduled') { %>
+      <div class="card">
+        <h2>Manage</h2>
+        <% if (minutesUntil <= 0) { %>
+          <form method="post" action="/sessions/<%= s.id %>/complete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-green btn-block" type="submit">Mark as complete</button></form>
+        <% } %>
+        <form method="post" action="/sessions/<%= s.id %>/cancel" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label>Reason for cancelling<input name="reason" maxlength="200" placeholder="e.g. Schedule conflict"></label>
+          <button class="btn btn-block btn-ghost" type="submit" data-confirm="Cancel this session? The other person will be notified.">Cancel session</button>
+        </form>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel" id="tab-chat" hidden>
+    <section class="chat" id="chat" data-chat="<%= s.id %>" data-me="<%= currentUser.id %>">
+      <div class="card-head"><h2>Session Chat</h2><span class="small muted">Messages are moderated for safety</span></div>
+      <div class="chat-log" aria-live="polite">
+        <% if (!messages.length) { %><p class="empty chat-empty">No messages yet. Say hello!</p><% } %>
+        <% messages.forEach(m => { %>
+          <div class="bubble <%= m.sender_id === currentUser.id ? 'me' : 'them' %>" data-id="<%= m.id %>"><span class="who"><%= m.sender_name %> · <%= fmtTime(m.created_at.slice(11,16)) %></span><%= m.body %><% if (m.sender_id !== currentUser.id) { %> <a class="report-link" href="/report?type=message&id=<%= m.id %>" title="Report message" aria-label="Report message"><%- icon('flag', 13) %></a><% } %></div>
+        <% }) %>
+      </div>
+      <% if (s.status !== 'cancelled') { %>
+      <form method="post" action="/sessions/<%= s.id %>/messages" class="chat-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="sr-only" for="chat-input">Message</label>
+        <input id="chat-input" name="body" maxlength="1000" autocomplete="off" placeholder="Type a message…" required>
+        <button class="btn btn-green" type="submit">Send</button>
+      </form>
+      <p class="chat-warning small" hidden></p>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="tab-panel" role="tabpanel" id="tab-reviews" hidden>
+    <div id="review">
+    <% if (s.status !== 'completed') { %>
+      <p class="empty">Reviews open after the session is complete.</p>
+    <% } else if (myReview) { %>
+      <h2>Your review</h2><p><span class="stars"><%= stars(myReview.rating) %></span></p><p><%= myReview.comment %></p>
+    <% } else { %>
+      <h2>How did it go?</h2>
+      <form method="post" action="/sessions/<%= s.id %>/review" class="form narrow-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <fieldset class="star-input"><legend>Rate <%= otherName %></legend>
+          <% for (let i = 5; i >= 1; i--) { %><input type="radio" id="r<%= i %>" name="rating" value="<%= i %>" <%= i===5?'required':'' %>><label for="r<%= i %>" title="<%= i %> stars">★</label><% } %>
+        </fieldset>
+        <label>Your review<textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="What was helpful? What could be better?"></textarea></label>
+        <button class="btn btn-green" type="submit">Submit review</button>
+      </form>
+    <% } %>
+    <% if (theirReview) { %><hr><h3><%= otherName.split(' ')[0] %>'s review of you</h3><p><span class="stars"><%= stars(theirReview.rating) %></span></p><p><%= theirReview.comment %></p><% } %>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

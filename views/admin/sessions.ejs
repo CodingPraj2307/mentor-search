@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <h1>Sessions &amp; reviews</h1>
+  <div class="card table-wrap">
+    <table class="table"><thead><tr><th>When</th><th>Mentor</th><th>Student</th><th>Topic</th><th>Format</th><th>Status</th><th>Msgs</th></tr></thead><tbody>
+      <% sessions.forEach(s => { %><tr><td class="nowrap small"><%= fmtDateTime(s.scheduled_at) %></td><td><%= s.mentor_name %></td><td><%= s.mentee_name %></td><td><%= s.topic %></td><td><%= s.format %></td><td><span class="pill pill-<%= s.status %>"><%= s.status %></span></td><td><%= s.msg_count %></td></tr><% }) %>
+    </tbody></table>
+  </div>
+  <h2 id="reviews">Reviews</h2>
+  <div class="card table-wrap">
+    <table class="table"><thead><tr><th>Rating</th><th>From → To</th><th>Comment</th><th>Date</th><th></th></tr></thead><tbody>
+      <% reviews.forEach(r => { %><tr class="<%= r.hidden ? 'row-muted' : '' %>"><td class="stars nowrap"><%= stars(r.rating) %></td><td class="small"><%= r.reviewer %> → <%= r.reviewee %></td><td><%= r.comment %></td><td class="small nowrap"><%= fmtDate(r.created_at) %></td>
+        <td><form method="post" action="/admin/reviews/<%= r.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit"><%= r.hidden ? 'Restore' : 'Hide' %></button></form></td></tr><% }) %>
+    </tbody></table>
+  </div>
+</section>
+<%- include('../partials/footer') %>

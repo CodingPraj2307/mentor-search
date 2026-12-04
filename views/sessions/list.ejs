@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<section class="container narrow pad-lg">
+  <%- include('../partials/page-hero', { layout: 'stack', pre: 'Your ', em: 'sessions', post: '', sub: `${upcoming.length} upcoming · ${past.length} past`, widget: 'countdown', data: upcoming[0] ? { at: upcoming[0].scheduled_at, id: upcoming[0].id, topic: upcoming[0].topic, with: upcoming[0].other_name } : {} }) %>
+  <h2>Upcoming</h2>
+  <div class="card">
+    <% if (!upcoming.length) { %><p class="empty">No upcoming sessions.<% if (currentUser.role === 'mentee') { %> <a href="/requests">Book with one of your mentors →</a><% } %></p><% } %>
+    <ul class="list"><% upcoming.forEach(s => { %>
+      <li class="list-item"><div class="date-block"><span><%= new Date(s.scheduled_at.replace(' ','T')).toLocaleDateString('en-US',{month:'short'}) %></span><strong><%= Number(s.scheduled_at.slice(8,10)) %></strong></div>
+        <div class="grow"><a href="/sessions/<%= s.id %>"><strong><%= s.topic %></strong></a><br><span class="small muted">with <%= s.other_name %> · <%= fmtDateTime(s.scheduled_at) %> · <%= s.duration_min %> min</span></div>
+        <span class="pill pill-<%= s.format %>"><%- icon(s.format === 'video' ? 'video' : 'chat', 13) %> <%= s.format === 'video' ? 'Video' : 'Chat' %></span></li>
+    <% }) %></ul>
+  </div>
+  <h2>Past &amp; cancelled</h2>
+  <div class="card">
+    <% if (!past.length) { %><p class="empty">Nothing here yet.</p><% } %>
+    <ul class="list"><% past.forEach(s => { %>
+      <li class="list-item"><div class="grow"><a href="/sessions/<%= s.id %>"><strong><%= s.topic %></strong></a><br><span class="small muted">with <%= s.other_name %> · <%= fmtDate(s.scheduled_at) %></span></div>
+        <% if (s.status === 'completed' && !s.reviewed) { %><a class="btn btn-sm btn-outline" href="/sessions/<%= s.id %>#review">Leave review</a><% } %>
+        <span class="pill pill-<%= s.status %>"><%= s.status %></span></li>
+    <% }) %></ul>
+  </div>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<section class="auth-stage">
+  <div class="auth-card2">
+    <span class="auth-logo"><%- include('../partials/logo', { variant: 'color' }) %></span>
+    <h1>Welcome</h1>
+    <p class="auth-sub">Log in to MentorshipMatch.</p>
+    <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/login" class="form2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="float"><input id="li-email" type="email" name="email" value="<%= email %>" required autocomplete="email" placeholder=" " autofocus><label for="li-email">Email address*</label></div>
+      <div class="float has-eye"><input id="li-pw" type="password" name="password" required autocomplete="current-password" placeholder=" "><label for="li-pw">Password*</label>
+        <button type="button" class="eye" data-eye="li-pw" aria-label="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <button class="btn btn-green btn-block btn-tall" type="submit">Continue</button>
+    </form>
+    <p class="auth-alt">Don't have an account? <a href="/register">Sign up</a></p>
+    <div class="or"><span>OR</span></div>
+    <p class="small muted center">Try a demo account (password <code>Demo1234</code>)</p>
+    <div class="demo-buttons">
+      <button type="button" class="btn-outline-dark" data-demo="aiden@demo.mentorshipmatch.org"><%- icon('graduate', 18) %>Student demo</button>
+      <button type="button" class="btn-outline-dark" data-demo="priya@demo.mentorshipmatch.org"><%- icon('briefcase', 18) %>Mentor demo</button>
+      <button type="button" class="btn-outline-dark" data-demo="james@demo.mentorshipmatch.org"><%- icon('mail', 18) %>Mentor with a pending request</button>
+      <button type="button" class="btn-outline-dark" data-demo="admin@demo.mentorshipmatch.org"><%- icon('shield', 18) %>Admin demo</button>
+    </div>
+    <p class="fine center">This site keeps every conversation on-platform. Read our <a href="/guidelines">Community Guidelines</a> and <a href="/guidelines#privacy">Privacy Policy</a>.</p>
+  </div>
+</section>
+<%- include('../partials/footer') %>

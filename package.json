@@ -1,0 +1,23 @@
+{
+  "name": "mentorshipmatch",
+  "version": "1.0.0",
+  "description": "MentorshipMatch — Student-to-Professional Mentorship Platform (FBLA/TSA Virtual Web Application)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "reset": "rm -f data/mentorshipmatch.db* && node seed.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0"
+  }
+}

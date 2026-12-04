@@ -1,0 +1,36 @@
+<div class="em-dock" data-em data-csrf="<%= csrf %>">
+  <button type="button" class="em-launch" data-em-toggle aria-expanded="false" aria-controls="em-panel">
+    <%- include('em', { size: 58 }) %>
+    <span class="em-bubble" data-em-bubble hidden>Need a hand? <strong>Ask Em</strong></span>
+    <span class="sr-only">Open Em, your AI mentorship guide</span>
+  </button>
+  <section class="em-panel" id="em-panel" role="dialog" aria-label="Em, your AI mentorship guide" hidden>
+    <header class="em-head">
+      <%- include('em', { size: 44 }) %>
+      <div class="em-title"><strong>Em</strong><small>Your <em>AI</em> mentorship guide</small></div>
+      <button type="button" class="em-icon-btn" data-em-reset aria-label="Start a new chat" title="New chat">↺</button>
+      <button type="button" class="em-icon-btn" data-em-toggle aria-label="Close Em">✕</button>
+    </header>
+    <div class="em-log" data-em-log aria-live="polite">
+      <div class="em-msg bot">Hi<%= currentUser ? ' ' + currentUser.name.split(' ')[0] : '' %>! I'm <strong>Em</strong>. I can find mentors who fit your goals, draft messages and emails, and help you prep for sessions. What are you working on?</div>
+    </div>
+    <div class="em-chips" data-em-chips>
+      <% if (currentUser && currentUser.role === 'mentor') { %>
+        <button type="button" data-em-prompt="Help me write a welcome message to a new mentee">Welcome a mentee</button>
+        <button type="button" data-em-prompt="Give me a plan for a first mentoring session">First-session plan</button>
+        <button type="button" data-em-prompt="How do I set my availability?">Set availability</button>
+      <% } else { %>
+        <button type="button" data-em-prompt="Who should I reach out to?">Find my match</button>
+        <button type="button" data-em-prompt="Draft a mentorship request message for me">Draft a request</button>
+        <button type="button" data-em-prompt="Help me prepare questions for my next session">Prep a session</button>
+        <button type="button" data-em-prompt="Write a thank-you note to my mentor">Thank-you note</button>
+      <% } %>
+    </div>
+    <form class="em-form" data-em-form>
+      <label class="sr-only" for="em-input">Message Em</label>
+      <input id="em-input" name="message" maxlength="1000" placeholder="Ask Em anything…" autocomplete="off">
+      <button type="submit" class="em-send" aria-label="Send">↑</button>
+    </form>
+    <p class="em-foot">Em is AI and can make mistakes. Keep personal contact info off the chat.</p>
+  </section>
+</div>

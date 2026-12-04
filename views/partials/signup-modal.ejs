@@ -1,0 +1,24 @@
+<div class="modal" id="signup-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title" hidden>
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-split">
+    <div class="modal-split-left">
+      <h2 id="signup-title">Join MentorshipMatch for Free</h2>
+      <span class="green-bar" aria-hidden="true"></span>
+      <p>Get career advice from professionals in technology, healthcare, law, engineering, design and more.</p>
+    </div>
+    <div class="modal-split-right">
+      <button type="button" class="modal-close" data-close-modal aria-label="Close">✕</button>
+      <a class="btn-outline-dark" href="/register?role=mentee"><%- icon('graduate', 18) %>Continue as a Student</a>
+      <a class="btn-outline-dark" href="/register?role=mentor"><%- icon('briefcase', 18) %>Continue as a Mentor</a>
+      <div class="or"><span>or</span></div>
+      <form method="get" action="/register" class="modal-email">
+        <label class="sr-only" for="modal-email">Email address</label>
+        <input id="modal-email" type="email" name="email" placeholder="Email address" required>
+        <button class="btn btn-green btn-block" type="submit">Sign Up</button>
+      </form>
+      <p class="center small">Already a member? <a href="/login">Sign In</a></p>
+      <hr>
+      <p class="fine">By signing up you agree to MentorshipMatch's <a href="/guidelines">Community Guidelines</a> and <a href="/guidelines#privacy">Privacy Policy</a>, and agree to keep all communication on the platform.</p>
+    </div>
+  </div>
+</div>

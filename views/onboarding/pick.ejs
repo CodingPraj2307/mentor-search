@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<section class="ob-stage">
+  <form method="post" action="/onboarding" class="ob-modal" data-pick-form data-min="3">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <svg class="ob-ribbon" viewBox="0 0 200 120" aria-hidden="true"><path d="M10 70 C 40 120, 110 110, 100 60 S 150 -10, 195 40" stroke="#CFE0FF" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="60" cy="72" r="34" stroke="#CFE0FF" stroke-width="9" fill="none"/></svg>
+    <div class="ob-body">
+      <h1>What sparks your curiosity?</h1>
+      <p>Pick what you want to explore and we'll build a feed full of mentors to get you started.</p>
+      <fieldset class="ob-grid">
+        <legend class="sr-only">Choose at least 3 fields</legend>
+        <% INDUSTRIES.forEach(i => { const m = industryMeta(i); %>
+          <label class="ob-tile" style="background:<%= m.from %>;color:<%= m.ink %>">
+            <input type="checkbox" name="fields" value="<%= i %>">
+            <span class="ob-check" aria-hidden="true"></span>
+            <span class="ob-emoji" aria-hidden="true"><%- icon(m.icon, 40) %></span>
+            <span class="ob-label"><%= i %><% if (counts[i]) { %><small><%= counts[i] %> mentor<%= counts[i] === 1 ? '' : 's' %></small><% } %></span>
+          </label>
+        <% }) %>
+      </fieldset>
+      <div class="ob-chips" data-chip-list></div>
+      <div class="ob-search">
+        <span aria-hidden="true">⌕</span>
+        <label class="sr-only" for="ob-skill">Search for a skill</label>
+        <input id="ob-skill" list="skill-list" placeholder="Search for a skill or subject you want to learn about" data-chip-input autocomplete="off">
+        <datalist id="skill-list"><% skills.forEach(s => { %><option value="<%= s %>"><% }) %></datalist>
+      </div>
+    </div>
+    <div class="ob-foot">
+      <button class="btn btn-green" type="submit" data-pick-submit>Continue</button>
+    </div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

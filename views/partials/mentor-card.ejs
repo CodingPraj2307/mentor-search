@@ -1,0 +1,31 @@
+<% const meta = industryMeta(m.industry); const tags = tagList(m.interests); const top = m.avg_rating >= 4.8 && m.review_count >= 2; %>
+<article class="mcard" data-industry="<%= m.industry %>">
+  <a class="mcard-thumb" href="/users/<%= m.id %>" style="background:<%= meta.from %>;color:<%= meta.ink %>" tabindex="-1" aria-hidden="true">
+    <% if (top) { %><span class="staff-pick">Top Mentor<i>.</i></span><% } %>
+    <% if (typeof m.score !== 'undefined') { %><span class="match-chip"><%= m.score %>% match</span><% } %>
+    <% const mph = photoFor(meta.slug); if (mph) { %><img class="mcard-photo" src="<%= mph %>" alt="" loading="lazy"><% } else { %><span class="mcard-emoji"><%- icon(meta.icon, 46) %></span><% } %>
+    <span class="mcard-face" style="background:<%= m.avatar_color %>"><%= initials(m.name) %></span>
+  </a>
+  <div class="mcard-body">
+    <div class="mcard-meta">
+      <span class="mcard-teacher"><%= m.name %> <svg class="verified" width="12" height="12" viewBox="0 0 24 24" aria-label="Verified professional"><circle cx="12" cy="12" r="11" fill="#1E4FD8"/><path d="M7 12.5l3 3 7-7" stroke="#F3F7FF" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></span>
+      <% if (m.review_count) { %><span class="mcard-rating">★ <strong><%= m.avg_rating %></strong> <span>(<%= m.review_count %>)</span></span><% } else { %><span class="mcard-rating new">New</span><% } %>
+    </div>
+    <h3 class="mcard-title"><a href="/users/<%= m.id %>"><%= m.headline || (m.job_title + (m.company ? ' at ' + m.company : '')) %></a></h3>
+    <% if (m.reasons && m.reasons.length) { %><p class="mcard-why">✓ <%= m.reasons[0] %></p><% } %>
+    <div class="mcard-tags"><% tags.slice(0, 2).forEach(t => { %><span><%= t %></span><% }) %><% if (tags.length > 2) { %><em>+<%= tags.length - 2 %></em><% } %></div>
+    <div class="mcard-foot">
+      <span title="Years of experience"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1" fill="#B5EB3C"/><rect x="4.5" y="4" width="3" height="8" rx="1" fill="#B5EB3C"/><rect x="9" y="0" width="3" height="12" rx="1" fill="<%= m.years_experience >= 8 ? '#B5EB3C' : '#DDEEDD' %>"/></svg> <%= m.years_experience || 0 %> yrs</span>
+      <span title="Students mentored"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M1 21c0-4 4-6 8-6s8 2 8 6"/><path d="M17 4a4 4 0 0 1 0 8M23 21c0-3-2-5-5-5.5"/></svg> <%= m.mentee_count %></span>
+      <span title="Sessions completed"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> <%= m.session_count %> sessions</span>
+      <% if (currentUser && currentUser.role === 'mentee') { %>
+        <form method="post" action="/mentors/<%= m.id %>/save" class="save-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button type="submit" class="bookmark <%= m.saved ? 'is-saved' : '' %>" data-bookmark aria-pressed="<%= m.saved ? 'true' : 'false' %>" aria-label="<%= m.saved ? 'Remove ' + m.name + ' from saved' : 'Save ' + m.name %>">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</article>

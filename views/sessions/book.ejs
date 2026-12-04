@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<form method="post" action="/sessions/book/<%= mentor.id %>" class="checkout" id="book-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="checkout-main">
+    <h1>Book your session with <%= mentor.name.split(' ')[0] %></h1>
+    <p class="muted">Free for students. Cancel anytime.</p>
+    <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+
+    <p class="eyebrow-label">Select a session format</p>
+    <div class="method-row">
+      <label class="method"><input type="radio" name="format" value="video" <%= form.format !== 'chat' ? 'checked' : '' %>><span class="method-icon"><%- icon('video', 26) %></span><span>Video Call</span><small>Private Jitsi room</small></label>
+      <label class="method"><input type="radio" name="format" value="chat" <%= form.format === 'chat' ? 'checked' : '' %>><span class="method-icon"><%- icon('chat', 26) %></span><span>Text Chat</span><small>Built-in chat room</small></label>
+    </div>
+
+    <p class="eyebrow-label">Pick an open time</p>
+    <% if (!slots.length) { %><p class="empty"><%= mentor.name.split(' ')[0] %> has no open times in the next 3 weeks. Check back soon.</p><% } %>
+    <div class="slot-days">
+      <% slots.forEach(d => { %>
+        <div class="slot-day"><h3><%= fmtDate(d.date) %></h3>
+          <div class="slot-times"><% d.times.forEach(t => { %><button type="button" class="slot <%= form.date === d.date && form.time === t ? 'selected' : '' %>" data-date="<%= d.date %>" data-time="<%= t %>"><%= fmtTime(t) %></button><% }) %></div>
+        </div>
+      <% }) %>
+    </div>
+
+    <div class="field-grid">
+      <label class="field"><span>Date</span><input type="date" name="date" value="<%= form.date || '' %>" required data-sum="date"></label>
+      <label class="field"><span>Start time</span><input type="time" name="time" value="<%= form.time || '' %>" step="900" required data-sum="time"></label>
+      <label class="field"><span>Length</span><select name="duration" data-sum="duration"><% [30,45,60].forEach(n => { %><option value="<%= n %>" <%= form.duration === n ? 'selected' : '' %>><%= n %> minutes</option><% }) %></select></label>
+      <label class="field"><span><%- icon('lock', 14) %> Secured &amp; moderated</span><input value="All sessions stay on MentorshipMatch" disabled></label>
+    </div>
+    <label class="field full"><span>What do you want to talk about?</span><input name="topic" value="<%= form.topic || '' %>" maxlength="150" required placeholder="e.g. Choosing between two college majors"></label>
+  </div>
+
+  <aside class="checkout-side">
+    <h2>Summary</h2>
+    <div class="mini-mentor"><%- include('../partials/avatar', { name: mentor.name, color: mentor.avatar_color }) %><div><strong><%= mentor.name %></strong><br><span class="small muted"><%= mentor.job_title %></span></div></div>
+    <ol class="timeline">
+      <li><span>Booking today</span><span>Request confirmed instantly</span></li>
+      <li><span>Session</span><span data-sum-out>Pick a time</span></li>
+    </ol>
+    <div class="due"><span>Cost</span><strong>$0.00</strong></div>
+    <ul class="side-bullets"><li>Free for every student</li><li>Cancel anytime from the session page</li><li>You'll both get an email and in-app reminder</li></ul>
+    <button class="btn btn-green btn-block btn-tall" type="submit">Confirm Booking</button>
+    <p class="fine">By clicking “Confirm Booking”, you agree to follow the <a href="/guidelines">Community Guidelines</a>. Sessions must fit within <%= mentor.name.split(' ')[0] %>'s weekly availability:</p>
+    <ul class="avail-list small"><% availability.forEach(a => { %><li><strong><%= WEEKDAYS[a.weekday] %></strong> <%= fmtTime(a.start_time) %> – <%= fmtTime(a.end_time) %></li><% }) %></ul>
+  </aside>
+</form>
+<%- include('../partials/footer') %>

@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <p><a href="/forums">← All forums</a></p>
+  <% const gm = industryMeta(group.industry); %>
+  <%- include('../partials/page-hero', { pre: '', em: group.industry, post: '', sub: group.description, layout: photoFor(gm.slug) ? 'banner' : 'plain', data: { slug: gm.slug } }) %>
+  <div class="dash-grid">
+    <div class="stack">
+      <% if (!posts.length) { %><div class="card empty">No posts yet — start the conversation!</div><% } %>
+      <% posts.forEach(p => { %>
+        <a class="card post-card" href="/forums/post/<%= p.id %>">
+          <%- include('../partials/avatar', { name: p.name, color: p.avatar_color }) %>
+          <div class="grow"><strong><%= p.title %></strong><p class="small muted"><%= p.name %> <% if (p.role === 'mentor') { %><span class="tag tag-mentor">Mentor</span><% } %> · <%= fmtDate(p.created_at) %></p><p class="clamp"><%= p.body %></p></div>
+          <span class="small muted nowrap"><%- icon('chat', 14) %> <%= p.replies %></span>
+        </a>
+      <% }) %>
+    </div>
+    <aside>
+      <form method="post" action="/forums/<%= group.id %>/posts" class="form card">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2>Start a discussion</h2>
+        <label>Title<input name="title" required minlength="5" maxlength="120" value="<%= form.title || '' %>"></label>
+        <label>Message<textarea name="body" rows="6" required minlength="10" maxlength="4000"></textarea></label>
+        <p class="small muted">Never post phone numbers, addresses, or social media handles.</p>
+        <button class="btn btn-block" type="submit">Post</button>
+      </form>
+    </aside>
+  </div>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,95 @@
+<%- include('partials/header') %>
+<% const picks = featured.slice(0, 3); %>
+<section class="b-hero">
+  <div class="b-hero-copy">
+    <p class="eyebrow">Free mentorship for high school &amp; college students</p>
+    <h1 class="display">Learn your future from <em>the people</em> living it.</h1>
+    <p class="b-lede">Get matched with professionals in tech, medicine, law, design and more. Meet by video or chat, and get real answers about real careers.</p>
+    <div class="b-ctas">
+      <a class="btn btn-primary btn-lg" href="/register?role=mentee" data-open-modal="signup-modal">Get started</a>
+      <a class="btn btn-outline btn-lg" href="/register?role=mentor">I'm a professional</a>
+    </div>
+  </div>
+
+  <% if (picks.length) { %>
+  <div class="b-widget b-match" data-matcher aria-label="Try the matcher">
+    <p class="b-w-label">Try it: what are you into?</p>
+    <div class="b-chips" role="group" aria-label="Pick an interest">
+      <% picks.forEach((m, i) => { const t = (tagList(m.interests)[0] || m.industry); %>
+        <button type="button" class="<%= i === 0 ? 'on' : '' %>" aria-pressed="<%= i === 0 %>" data-name="<%= m.name %>" data-title="<%= m.job_title %>" data-initials="<%= initials(m.name) %>" data-color="<%= m.avatar_color %>" data-score="<%= 96 - i * 3 %>"><%= t %></button>
+      <% }) %>
+    </div>
+    <div class="b-result">
+      <span class="avatar" data-m-face style="background:<%= picks[0].avatar_color %>"><%= initials(picks[0].name) %></span>
+      <span><strong data-m-name><%= picks[0].name %></strong><small data-m-title><%= picks[0].job_title %></small></span>
+      <span class="b-score"><b data-m-score>96</b>%</span>
+    </div>
+  </div>
+  <% } %>
+
+  <div class="b-widget b-chat" aria-hidden="true">
+    <span class="b-bubble them">What made you pick engineering?</span>
+    <span class="b-bubble me">Robotics club, honestly</span>
+  </div>
+
+  <div class="b-widget b-slots" data-slots aria-label="Pick a time demo">
+    <p class="b-w-label">Book a 30-min chat</p>
+    <div><button type="button">Tue 4:00</button><button type="button" class="on">Wed 5:30</button><button type="button">Thu 6:00</button></div>
+  </div>
+</section>
+
+<section class="b-catbar-wrap" aria-label="Fields you can explore">
+  <div class="b-em-sit"><%- include('partials/em', { size: 92, cls: 'em-float' }) %></div>
+  <nav class="b-catbar">
+    <% INDUSTRIES.forEach(i => { const m = industryMeta(i); const ph = photoFor(m.slug); %>
+      <a href="/mentors?industry=<%= encodeURIComponent(i) %>">
+        <span class="b-cat-ico" style="background:<%= m.from %>"><% if (ph) { %><img src="<%= ph %>" alt=""><% } else { %><%- icon(m.icon, 17) %><% } %></span>
+        <%= i.split(' & ')[0] %>
+      </a>
+    <% }) %>
+  </nav>
+</section>
+
+<section class="b-band">
+  <div class="b-band-photo"><img src="<%= photoFor('mentor2') || photoFor('technology') %>" alt="A student and a professional talking at a table with laptops"></div>
+  <div class="b-band-copy">
+    <h2 class="display">One conversation can <em>change</em> your path.</h2>
+    <ol class="b-steps">
+      <li><b>1</b><span><strong>Pick what sparks you.</strong> Choose three fields and we build your feed.</span></li>
+      <li><b>2</b><span><strong>Get matched.</strong> We rank mentors by interests, field, ratings and open times, and show you why.</span></li>
+      <li><b>3</b><span><strong>Meet and grow.</strong> Book video or chat sessions, get resume feedback, and earn badges.</span></li>
+    </ol>
+    <div class="b-stats">
+      <span><b><%= stats.mentors %></b> mentors</span><span><b><%= stats.students %></b> students</span><span><b><%= stats.sessions %></b> sessions</span><span><b><%= stats.rating %>★</b> avg rating</span>
+    </div>
+  </div>
+</section>
+
+<section class="b-em-band">
+  <div class="b-em-big"><%- include('partials/em', { size: 170, cls: 'em-float' }) %></div>
+  <div>
+    <p class="eyebrow">Meet Em</p>
+    <h2 class="display">Your <em>AI</em> guide, right on every page.</h2>
+    <p>Em finds mentors who fit your goals, drafts polite request emails and thank-you notes, and helps you prepare questions before a session. Look for the M with the eyes in the corner.</p>
+    <button type="button" class="btn btn-lg" data-em-open="How does MentorshipMatch work?">Say hi to Em</button>
+  </div>
+</section>
+
+<% if (testimonial) { %>
+<section class="b-quote">
+  <blockquote>
+    <p>“<%= testimonial.comment %>”</p>
+    <footer><%= testimonial.author %>, about a session with <%= testimonial.mentor %></footer>
+  </blockquote>
+</section>
+<% } %>
+
+<section class="b-safety">
+  <div class="b-safety-photo"><img src="<%= photoFor('education') || photoFor('mentor') %>" alt="Students smiling while working together in a classroom"></div>
+  <div>
+    <h2 class="display">Built for <em>student safety</em>.</h2>
+    <p>Every message stays on the platform. Automatic moderation flags contact-info sharing and harmful language, anyone can report a concern in one click, and our team reviews every flag.</p>
+    <a class="btn btn-dark" href="/guidelines">Read our guidelines</a>
+  </div>
+</section>
+<%- include('partials/footer') %>

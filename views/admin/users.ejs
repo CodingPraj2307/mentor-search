@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <h1>Manage users</h1>
+  <form method="get" class="card filters">
+    <label class="grow">Search<input type="search" name="q" value="<%= q %>" placeholder="Name or email"></label>
+    <label>Role<select name="role"><option value="">All</option><% ['mentee','mentor','admin'].forEach(r => { %><option <%= role===r?'selected':'' %>><%= r %></option><% }) %></select></label>
+    <label>Status<select name="status"><option value="">All</option><% ['active','suspended'].forEach(s => { %><option <%= status===s?'selected':'' %>><%= s %></option><% }) %></select></label>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <div class="card table-wrap">
+    <table class="table">
+      <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Activity</th><th>Joined / last login</th><th>Actions</th></tr></thead>
+      <tbody>
+      <% users.forEach(u => { %>
+        <tr class="<%= u.status === 'suspended' ? 'row-muted' : '' %>">
+          <td><% if (u.role !== 'admin') { %><a href="/users/<%= u.id %>"><strong><%= u.name %></strong></a><% } else { %><strong><%= u.name %></strong><% } %><br><span class="small muted"><%= u.email %></span></td>
+          <td>
+            <% if (u.id !== currentUser.id) { %>
+            <form method="post" action="/admin/users/<%= u.id %>/role" class="inline auto-submit"><input type="hidden" name="_csrf" value="<%= csrf %>">
+              <label class="sr-only" for="role-<%= u.id %>">Role</label>
+              <select id="role-<%= u.id %>" name="role" data-autosubmit data-confirm="Change this user's role?"><% ['mentee','mentor','admin'].forEach(r => { %><option value="<%= r %>" <%= u.role===r?'selected':'' %>><%= r %></option><% }) %></select></form>
+            <% } else { %><%= u.role %><% } %>
+          </td>
+          <td><span class="pill pill-<%= u.status === 'active' ? 'accepted' : 'danger' %>"><%= u.status %></span><% if (u.report_count) { %><br><span class="small danger"><%- icon('flag', 12) %> <%= u.report_count %> report<%= u.report_count === 1 ? '' : 's' %></span><% } %></td>
+          <td class="small"><%= u.session_count %> sessions<br><%= u.industry || '' %></td>
+          <td class="small"><%= fmtDate(u.created_at) %><br><span class="muted"><%= u.last_login ? fmtDateTime(u.last_login) : 'never' %></span></td>
+          <td class="actions">
+            <% if (u.id !== currentUser.id) { %>
+              <form method="post" action="/admin/users/<%= u.id %>/status" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+                <% if (u.status === 'active') { %><input type="hidden" name="status" value="suspended"><button class="btn btn-sm btn-danger" type="submit" data-confirm="Suspend <%= u.name %>? They will be logged out and their upcoming sessions cancelled.">Suspend</button>
+                <% } else { %><input type="hidden" name="status" value="active"><button class="btn btn-sm" type="submit">Reactivate</button><% } %>
+              </form>
+              <details class="inline-details"><summary class="btn btn-sm btn-ghost">Delete</summary>
+                <form method="post" action="/admin/users/<%= u.id %>/delete" class="form delete-box"><input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <label class="small">Type <code><%= u.email %></code> to permanently delete<input name="confirm_email" autocomplete="off"></label>
+                  <button class="btn btn-sm btn-danger" type="submit">Delete forever</button></form></details>
+            <% } else { %><span class="small muted">You</span><% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% if (!users.length) { %><p class="empty">No users match.</p><% } %>
+  </div>
+</section>
+<%- include('../partials/footer') %>

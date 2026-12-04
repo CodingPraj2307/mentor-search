@@ -1,0 +1,143 @@
+<%- include('partials/header') %>
+<%
+  const isMentee = currentUser.role === 'mentee';
+  const first = currentUser.name.split(' ')[0];
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const earned = badges.filter(b => b.done).length;
+  const fm = industryMeta(focus.person.industry);
+  const fPhoto = photoFor(fm.slug) || photoFor('mentor');
+%>
+<section class="container dash2">
+  <div class="greet">
+    <div>
+      <p class="eyebrow"><%= isMentee ? 'Discover' : 'Mentor home' %></p>
+      <h1 class="display"><%= greet %>, <em><%= first %></em>.</h1>
+    </div>
+    <a class="lvl-pill" href="/badges" aria-label="Level <%= level ? level.n : 1 %>, <%= earned %> of <%= badges.length %> badges earned">
+      <span class="lvl-ring" style="--p:<%= Math.round(earned / badges.length * 100) %>"><b><%= level ? level.n : 1 %></b></span>
+      <span><strong>Level <%= level ? level.n : 1 %></strong><small><%= earned %>/<%= badges.length %> badges · <%= minutesMet %> mins mentored</small></span>
+    </a>
+  </div>
+
+  <a class="focus" href="<%= focus.href %>">
+    <div class="focus-copy">
+      <p class="focus-eyebrow"><span class="focus-dot"></span><%= focus.eyebrow %></p>
+      <h2 class="display"><%= focus.pre %><em><%= focus.em %></em><%= focus.post %></h2>
+      <% if (focus.when) { %><p class="focus-when"><%= fmtDateTime(focus.when) %></p><% } %>
+      <% if (focus.sub) { %><p class="focus-sub"><%= focus.sub %></p><% } %>
+      <span class="btn btn-primary btn-lg"><%= focus.cta %> →</span>
+    </div>
+    <div class="focus-art" style="background:<%= fm.from %>">
+      <% if (fPhoto) { %><img src="<%= fPhoto %>" alt="" loading="eager"><% } %>
+      <span class="focus-card">
+        <span class="avatar" style="background:<%= focus.person.avatar_color || '#1E4FD8' %>"><%= initials(focus.person.name) %></span>
+        <span><strong><%= focus.person.name %></strong><small><%= focus.person.job_title || focus.person.school || focus.person.industry || 'MentorshipMatch' %></small></span>
+      </span>
+      <span class="focus-badge"><%= focus.badge %></span>
+    </div>
+  </a>
+
+  <% if (focus.ask) { %>
+  <div class="em-peek">
+    <%- include('partials/em', { size: 64, cls: 'em-float' }) %>
+    <p>Not sure what to say? <strong>I can help.</strong></p>
+    <button type="button" class="btn btn-outline btn-sm" data-em-open="<%= focus.ask %>">Ask Em</button>
+  </div>
+  <% } %>
+
+  <% if (isMentee) { %>
+  <div class="sec-head"><div><h2 class="display-sm">Explore by <em>field</em></h2></div><a class="view-all" href="/mentors">All mentors →</a></div>
+  <div class="field-strip">
+    <% INDUSTRY_LIST.forEach(i => { const m = industryMeta(i); const ph = photoFor(m.slug); %>
+      <a class="field-tile <%= ph ? 'has-photo' : '' %>" href="/mentors?industry=<%= encodeURIComponent(i) %>" style="background:<%= m.from %>;color:<%= m.ink %>">
+        <% if (ph) { %><img src="<%= ph %>" alt="" loading="lazy"><% } else { %><span class="field-emoji"><%- icon(m.icon, 44) %></span><% } %>
+        <span class="field-name"><%= i %></span>
+      </a>
+    <% }) %>
+  </div>
+  <% } else { %>
+  <div class="stat-line">
+    <span><b><%= connections.length %></b> active mentees</span>
+    <span><b><%= pending.length %></b> pending</span>
+    <span><b><%= totalSessions %></b> sessions done</span>
+    <span><b><%= stats.avgRating || '—' %><% if (stats.avgRating) { %>★<% } %></b> <%= stats.reviewCount %> reviews</span>
+  </div>
+  <% } %>
+
+  <section class="activity" data-tabs aria-label="Your activity">
+    <div class="utabs" role="tablist">
+      <button type="button" role="tab" class="utab active" data-tab="0" data-name="next" aria-selected="true" aria-controls="act-next">Up next <i><%= upcoming.length %></i></button>
+      <button type="button" role="tab" class="utab" data-tab="1" data-name="people" aria-selected="false" aria-controls="act-people"><%= isMentee ? 'My mentors' : 'My mentees' %> <i><%= connections.length %></i></button>
+      <button type="button" role="tab" class="utab" data-tab="2" data-name="requests" aria-selected="false" aria-controls="act-requests">Requests <i><%= pending.length %></i></button>
+      <% if (isMentee && recommendedCards.length) { %><button type="button" role="tab" class="utab" data-tab="3" data-name="matches" aria-selected="false" aria-controls="act-matches">Recommended for you</button><% } %>
+    </div>
+    <div id="act-next" role="tabpanel">
+      <% if (!upcoming.length && !needsReview.length) { %>
+        <p class="empty">No upcoming sessions. <% if (isMentee) { %><%= connections.length ? 'Book one with your mentor.' : 'Find a mentor to get started.' %><% } %></p>
+      <% } %>
+      <ul class="rows">
+        <% upcoming.forEach(s => { %>
+          <li><a class="row" href="/sessions/<%= s.id %>">
+            <span class="date-block"><span><%= new Date(s.scheduled_at.replace(' ','T')).toLocaleDateString('en-US',{month:'short'}) %></span><strong><%= Number(s.scheduled_at.slice(8,10)) %></strong></span>
+            <span class="grow"><strong><%= s.topic %></strong><small>with <%= s.other_name %> · <%= fmtDateTime(s.scheduled_at) %> · <%= s.duration_min %> min</small></span>
+            <span class="pill pill-<%= s.format %>"><%- icon(s.format === 'video' ? 'video' : 'chat', 13) %> <%= s.format === 'video' ? 'Video' : 'Chat' %></span>
+          </a></li>
+        <% }) %>
+        <% needsReview.forEach(s => { %>
+          <li><a class="row" href="/sessions/<%= s.id %>#review">
+            <span class="date-block done"><span>Done</span><strong><%- icon('star', 16) %></strong></span>
+            <span class="grow"><strong>Review: <%= s.topic %></strong><small>with <%= s.other_name %> · <%= fmtDate(s.scheduled_at) %></small></span>
+            <span class="pill pill-pending">Leave a review</span>
+          </a></li>
+        <% }) %>
+      </ul>
+    </div>
+    <div id="act-people" role="tabpanel" hidden>
+      <% if (!connections.length) { %><p class="empty"><%= isMentee ? 'You are not connected with a mentor yet.' : 'Accept a request to start mentoring.' %></p><% } %>
+      <ul class="rows">
+        <% connections.forEach(c => { %>
+          <li><a class="row" href="/users/<%= c.id %>">
+            <%- include('partials/avatar', { name: c.name, color: c.avatar_color }) %>
+            <span class="grow"><strong><%= c.name %></strong><small><%= isMentee ? [c.job_title, c.company].filter(Boolean).join(' at ') : [c.education_level, c.school].filter(Boolean).join(' · ') %></small></span>
+            <span class="row-go">›</span>
+          </a></li>
+        <% }) %>
+      </ul>
+    </div>
+    <div id="act-requests" role="tabpanel" hidden>
+      <% if (!pending.length) { %><p class="empty">No pending requests.</p><% } %>
+      <ul class="rows">
+        <% pending.forEach(r => { %>
+          <li><a class="row" href="/requests">
+            <span class="grow"><strong><%= r.other_name %></strong><small>Sent <%= fmtDate(r.created_at) %></small></span>
+            <span class="pill <%= isMentee ? 'pill-pending' : 'pill-accepted' %>"><%= isMentee ? 'Waiting' : 'Respond' %></span>
+          </a></li>
+        <% }) %>
+      </ul>
+      <p class="small muted" style="margin-top:12px"><%= resumeOpen %> open resume <%= resumeOpen === 1 ? 'review' : 'reviews' %> · <a href="<%= isMentee ? '/resume/new' : '/resume' %>"><%= isMentee ? 'Request a review' : 'Open review queue' %></a></p>
+    </div>
+    <% if (isMentee && recommendedCards.length) { %>
+    <div id="act-matches" role="tabpanel" hidden>
+      <ul class="rows">
+        <% recommendedCards.forEach(m => { %>
+          <li><a class="row" href="/users/<%= m.id %>">
+            <%- include('partials/avatar', { name: m.name, color: m.avatar_color }) %>
+            <span class="grow"><strong><%= m.name %></strong><small><%= m.job_title %> · <%= (m.reasons || [])[0] || m.industry %></small></span>
+            <span class="match-pill"><%= m.score %>% match</span>
+          </a></li>
+        <% }) %>
+      </ul>
+    </div>
+    <% } %>
+  </section>
+
+  <% if (completeness < 100) { %>
+    <a class="nudge" href="/profile/edit">
+      <span class="nudge-ring" style="--p:<%= completeness %>"><b><%= completeness %>%</b></span>
+      <span><strong>Finish your profile</strong><small>Complete profiles get <%= isMentee ? 'better mentor matches' : 'more mentee requests' %>.</small></span>
+      <span class="row-go">›</span>
+    </a>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

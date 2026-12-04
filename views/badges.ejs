@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<section class="container narrow pad-lg">
+  <% const done = list.filter(b => b.done).length; %>
+  <%- include('partials/page-hero', { layout: 'compact', pre: 'Your ', em: 'progress', post: '', sub: `You've earned ${done} of ${list.length} badges. Complete tasks to earn the rest.`, widget: 'level', data: { done, total: list.length, pct: Math.round(done / list.length * 100), level: 1 + Math.floor(done / 2) } }) %>
+  <div class="badge-grid">
+    <% list.forEach(b => { %>
+      <a class="badge-card <%= b.done ? 'earned' : '' %>" href="<%= b.link %>">
+        <span class="badge-medal" aria-hidden="true"><%- icon(b.icon, 30) %></span>
+        <strong><%= b.title %></strong>
+        <span class="small muted"><%= b.hint %></span>
+        <span class="badge-state"><%= b.done ? '✓ Earned' : 'Not yet earned' %></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<%- include('partials/footer') %>

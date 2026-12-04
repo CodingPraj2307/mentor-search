@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <p><a href="/resume">← All resume reviews</a></p>
+  <div class="page-head"><div><h1><%= rr.target_role %></h1><p class="muted"><%= rr.mentee_name %> → <%= rr.mentor_name %> · Requested <%= fmtDate(rr.created_at) %></p></div><span class="pill pill-<%= rr.status %>"><%= rr.status %></span></div>
+  <div class="dash-grid">
+    <section class="card"><h2>Resume</h2><pre class="resume-text"><%= rr.resume_text %></pre>
+      <% if (rr.questions) { %><h3>Questions from <%= rr.mentee_name.split(' ')[0] %></h3><p class="pre"><%= rr.questions %></p><% } %></section>
+    <aside class="stack">
+      <% if (rr.status === 'completed') { %>
+        <section class="card feedback"><h2>Feedback</h2><p>Readiness: <span class="stars"><%= stars(rr.score) %></span> <%= rr.score %>/5</p><p class="pre"><%= rr.feedback %></p><p class="small muted">Completed <%= fmtDate(rr.completed_at) %></p></section>
+      <% } else if (rr.status === 'declined') { %>
+        <section class="card"><p>This request was declined. Try another mentor.</p></section>
+      <% } else if (currentUser.id === rr.mentor_id) { %>
+        <section class="card">
+          <h2>Your feedback</h2>
+          <form method="post" action="/resume/<%= rr.id %>/feedback" class="form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <fieldset class="star-input"><legend>Readiness for this role</legend>
+              <% for (let i = 5; i >= 1; i--) { %><input type="radio" id="score<%= i %>" name="score" value="<%= i %>" <%= i===5?'required':'' %>><label for="score<%= i %>" title="<%= i %> stars">★</label><% } %>
+            </fieldset>
+            <label>Feedback<textarea name="feedback" rows="10" minlength="30" maxlength="4000" required placeholder="What's strong, what to change, and what to add."></textarea></label>
+            <button class="btn btn-block" type="submit">Send feedback</button>
+          </form>
+          <form method="post" action="/resume/<%= rr.id %>/feedback"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="decision" value="decline"><button class="btn btn-sm btn-ghost btn-block" type="submit" data-confirm="Decline this resume review?">Decline request</button></form>
+        </section>
+      <% } else { %>
+        <section class="card"><h2>Waiting for feedback</h2><p class="muted">You'll get a notification when <%= rr.mentor_name %> responds.</p></section>
+      <% } %>
+    </aside>
+  </div>
+</section>
+<%- include('../partials/footer') %>

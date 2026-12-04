@@ -1,0 +1,23 @@
+</main>
+<% const isBareF = typeof bare !== 'undefined' && bare; %>
+<% if (currentUser && !isBareF) { %>
+    <footer class="app-footer"><p>© MentorshipMatch · <a href="/guidelines">Community Guidelines</a> · <a href="/guidelines#privacy">Privacy</a> · Demo data is fictional.</p></footer>
+  </div>
+</div>
+<% } else if (!isBareF) { %>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a class="brand-link" href="/" aria-label="MentorshipMatch home"><%- include('logo', { variant: 'light' }) %></a>
+      <p class="muted">A nonprofit platform connecting students with professionals in the fields they love.</p>
+    </div>
+    <div><h4>Explore</h4><a href="/mentors">Find a Mentor</a><a href="/forums">Community Forums</a><a href="/register?role=mentor">Become a Mentor</a></div>
+    <div><h4>Safety</h4><a href="/guidelines">Community Guidelines</a><a href="/guidelines#privacy">Privacy</a><a href="/guidelines#sources">Sources &amp; Credits</a></div>
+  </div>
+  <div class="container"><p class="muted small">© MentorshipMatch · All people and organizations shown in demo data are fictional.</p></div>
+</footer>
+<% } %>
+<% if (!currentUser && (typeof bare === 'undefined' || !bare)) { %><%- include('signup-modal') %><% } %>
+<% if (typeof bare === 'undefined' || !bare) { %><%- include('em-dock') %><% } %>
+</body>
+</html>

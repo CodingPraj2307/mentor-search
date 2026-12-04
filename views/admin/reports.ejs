@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <h1>Moderation queue</h1>
+  <nav class="tabs" aria-label="Report status">
+    <% ['open','resolved','dismissed'].forEach(s => { %><a href="/admin/reports?status=<%= s %>" class="<%= status === s ? 'active' : '' %>"><%= s[0].toUpperCase() + s.slice(1) %> (<%= counts[s] || 0 %>)</a><% }) %>
+  </nav>
+  <% if (!reports.length) { %><div class="card empty">No <%= status %> reports.</div><% } %>
+  <% reports.forEach(r => { %>
+    <article class="card report-card">
+      <div class="card-head">
+        <div><strong>#<%= r.id %> · <%= r.reason %></strong> <span class="pill"><%= r.target_type.replace('_',' ') %></span> <% if (!r.reporter_id) { %><span class="pill pill-auto">auto-flag</span><% } %><br>
+          <span class="small muted"><%= r.reporter_name ? 'Reported by ' + r.reporter_name : 'System moderation' %> · <%= fmtDateTime(r.created_at) %></span></div>
+      </div>
+      <% if (r.details) { %><p><%= r.details %></p><% } %>
+      <div class="reported-content">
+        <% if (!r.target) { %><em class="muted">Content no longer exists.</em>
+        <% } else if (r.target_type === 'user') { %>User: <a href="/users/<%= r.target.id %>"><strong><%= r.target.title %></strong></a> (<%= r.target.body %>)
+        <% } else { %>
+          <span class="small muted">By <%= r.target.author %><%= r.target.hidden ? ' · currently hidden' : '' %><% if (r.target_type === 'forum_post') { %> · <a href="/forums/post/<%= r.target.id %>">view</a><% } %></span>
+          <% if (r.target.title) { %><strong><%= r.target.title %></strong><br><% } %><%= r.target.body %>
+        <% } %>
+      </div>
+      <% if (r.admin_notes) { %><p class="small"><strong>Notes:</strong> <%= r.admin_notes %></p><% } %>
+      <% if (r.resolver_name) { %><p class="small muted">Handled by <%= r.resolver_name %> · <%= fmtDateTime(r.resolved_at) %></p><% } %>
+      <form method="post" action="/admin/reports/<%= r.id %>" class="report-actions">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="grow"><span class="sr-only">Moderator notes</span><input name="notes" placeholder="Moderator notes (optional)" maxlength="500"></label>
+        <% if (status === 'open') { %>
+          <% if (r.target_type !== 'user' && r.target && !r.target.hidden) { %><button class="btn btn-sm btn-danger" name="action" value="hide">Hide content &amp; resolve</button><% } %>
+          <button class="btn btn-sm" name="action" value="resolve">Resolve</button>
+          <button class="btn btn-sm btn-ghost" name="action" value="dismiss">Dismiss</button>
+        <% } else { %>
+          <% if (r.target && r.target.hidden) { %><button class="btn btn-sm btn-outline" name="action" value="restore">Restore content</button><% } %>
+          <button class="btn btn-sm btn-ghost" name="action" value="reopen">Reopen</button>
+        <% } %>
+      </form>
+      <% if (r.target && r.target.user_id && status === 'open') { %>
+        <form method="post" action="/admin/users/<%= r.target.user_id %>/status" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="suspended"><input type="hidden" name="redirect" value="reports"><input type="hidden" name="note" value="From report #<%= r.id %>">
+          <button class="link danger small" type="submit" data-confirm="Suspend this user's account?">Suspend the author's account</button></form>
+      <% } %>
+    </article>
+  <% }) %>
+</section>
+<%- include('../partials/footer') %>

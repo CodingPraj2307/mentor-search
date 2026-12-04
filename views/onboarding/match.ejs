@@ -1,0 +1,19 @@
+<%- include('../partials/header') %>
+<section class="ob-stage">
+  <div class="ob-modal">
+    <div class="ob-loading" data-match-loader hidden>
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <p>Making your mentor match…</p>
+    </div>
+    <div data-match-results>
+      <div class="ob-body">
+        <h1>Save a Mentor to Connect Later</h1>
+        <p>Here are some mentors we think you'll love — <span class="inline-bookmark" aria-hidden="true"><%- icon('bookmark', 14) %></span> save them to find later in <strong>Saved Mentors</strong>.</p>
+        <% if (!cards.length) { %><p class="empty">No mentors match yet — explore all mentors instead.</p><% } %>
+        <div class="ob-cards"><% cards.forEach(m => { %><%- include('../partials/mentor-card', { m }) %><% }) %></div>
+      </div>
+      <div class="ob-foot"><a class="btn btn-green" href="/dashboard">Explore More Mentors</a></div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

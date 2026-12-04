@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <h1>Email notifications</h1>
+  <p class="muted">Every notification for users with email turned on is queued here. In production these are delivered through an SMTP provider; in this demo they are stored so judges can see exactly what would be sent.</p>
+  <% if (!emails.length) { %><div class="card empty">No emails queued yet. Book a session or send a request to generate one.</div><% } %>
+  <% emails.forEach(e => { %>
+    <details class="card email">
+      <summary><strong><%= e.subject %></strong> <span class="muted small">to <%= e.to_email %> · <%= fmtDateTime(e.created_at) %></span> <span class="pill"><%= e.status %></span></summary>
+      <pre class="email-body"><%= e.body %></pre>
+    </details>
+  <% }) %>
+</section>
+<%- include('../partials/footer') %>

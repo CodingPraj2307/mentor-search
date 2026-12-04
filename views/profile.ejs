@@ -1,0 +1,133 @@
+<%- include('partials/header') %>
+<% const isMentorProfile = person.role === 'mentor'; const isMe = currentUser.id === person.id;
+   const meta = industryMeta(person.industry); const first = person.name.split(' ')[0]; const topics = tagList(person.interests);
+   const connected = relationship && relationship.status === 'accepted'; const pendingReq = relationship && relationship.status === 'pending';
+   const canRequest = currentUser.role === 'mentee' && isMentorProfile && !connected && !pendingReq && person.accepting; %>
+<article class="detail" data-tabs>
+  <div class="detail-bar">
+    <a class="back-btn" href="<%= isMentorProfile ? '/mentors' : '/dashboard' %>" data-back aria-label="Back"><%- include('partials/icon', { name: 'back' }) %></a>
+    <% if (isMentorProfile) { %>
+      <span class="detail-status <%= person.accepting ? '' : 'off' %>"><%- include('partials/icon', { name: 'globe', size: 15 }) %><%= person.accepting ? 'Accepting new mentees' : 'Not accepting new mentees right now' %></span>
+    <% } else { %>
+      <span class="detail-status"><%- include('partials/icon', { name: 'shield', size: 15 }) %>Student profile · visible to mentors only</span>
+    <% } %>
+    <span style="width:32px"></span>
+  </div>
+
+  <header class="detail-head">
+    <div>
+      <% if (person.status === 'suspended') { %><span class="pill pill-danger">Suspended</span><% } %>
+      <h1><%= person.name %></h1>
+      <p class="detail-sub"><%= isMentorProfile ? [person.job_title, person.company].filter(Boolean).join(' at ') : [person.education_level, person.school].filter(Boolean).join(' · ') %><%= person.location ? ' · ' + person.location : '' %></p>
+      <p class="detail-by"><span class="browse-emoji" style="width:22px;height:22px;background:<%= meta.from %>;color:<%= meta.ink %>" aria-hidden="true"><%- icon(meta.icon, 12) %></span><%= person.industry || (isMentorProfile ? 'Mentor' : 'Student') %><% if (stats.reviewCount) { %> · <span class="stars" aria-hidden="true">★</span> <strong><%= stats.avgRating %></strong> <span class="meta">(<%= stats.reviewCount %> reviews)</span><% } %></p>
+    </div>
+    <div class="detail-art" style="background:<%= meta.from %>" aria-hidden="true"><% const dph = photoFor(meta.slug); if (dph) { %><img class="da-photo" src="<%= dph %>" alt=""><% } %>
+      <span class="da-face" style="background:<%= person.avatar_color %>"><%= initials(person.name) %></span>
+      <% if (!dph) { %><span class="da-emoji"><%- icon(meta.icon, 56) %></span><% } %>
+    </div>
+  </header>
+
+  <p class="detail-desc"><%= person.headline ? person.headline + (person.bio ? ' ' : '') : '' %><%= person.bio || (person.headline ? '' : 'No bio yet.') %></p>
+  <p class="detail-stats">
+    <% if (isMentorProfile) { %><span><strong><%= person.years_experience || 0 %></strong> yrs experience</span><span><strong><%= menteeCount %></strong> active mentees</span><% } %>
+    <span><strong><%= completed %></strong> sessions completed</span>
+  </p>
+
+  <div class="detail-actions">
+    <% if (isMe) { %>
+      <a class="pill-btn primary" href="/profile/edit"><%- include('partials/icon', { name: 'doc', size: 15 }) %>Edit Profile</a>
+    <% } else if (currentUser.role === 'mentee' && isMentorProfile) { %>
+      <% if (connected) { %>
+        <a class="pill-btn primary" href="/sessions/book/<%= person.id %>"><%- include('partials/icon', { name: 'rocket', size: 15 }) %>Book a Session</a>
+        <a class="pill-btn" href="/resume/new?mentor=<%= person.id %>"><%- include('partials/icon', { name: 'doc', size: 15 }) %>Resume Review</a>
+      <% } else if (pendingReq) { %>
+        <span class="pill-btn primary" aria-disabled="true">Request Pending</span>
+      <% } else if (canRequest) { %>
+        <a class="pill-btn primary" href="#tab-request" data-tab-jump="request"><%- include('partials/icon', { name: 'rocket', size: 15 }) %>Request Mentorship</a>
+      <% } %>
+      <form method="post" action="/mentors/<%= person.id %>/save"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="pill-btn <%= saved ? 'is-saved' : '' %>" type="submit" data-bookmark aria-pressed="<%= saved %>"><%- include('partials/icon', { name: 'bookmark', size: 15 }) %><span><%= saved ? 'Saved' : 'Save' %></span></button></form>
+    <% } else if (currentUser.role === 'mentor' && relationship) { %>
+      <a class="pill-btn primary" href="/requests">Mentorship: <%= relationship.status %></a>
+    <% } %>
+    <button type="button" class="pill-btn" data-share><%- include('partials/icon', { name: 'share', size: 15 }) %>Share</button>
+    <% if (!isMe) { %><a class="pill-btn" href="/report?type=user&id=<%= person.id %>"><%- include('partials/icon', { name: 'flag', size: 15 }) %>Report</a><% } %>
+  </div>
+
+  <div class="utabs" role="tablist">
+    <button type="button" role="tab" class="utab active" data-tab="0" data-name="about" aria-selected="true" aria-controls="tab-about">About</button>
+    <% if (isMentorProfile) { %><button type="button" role="tab" class="utab" data-tab="1" data-name="availability" aria-selected="false" aria-controls="tab-availability">Availability</button><% } %>
+    <button type="button" role="tab" class="utab" data-tab="2" data-name="reviews" aria-selected="false" aria-controls="tab-reviews">Reviews (<%= reviews.length %>)</button>
+    <% if (canRequest) { %><button type="button" role="tab" class="utab" data-tab="3" data-name="request" aria-selected="false" aria-controls="tab-request">Request</button><% } %>
+  </div>
+
+  <section id="tab-about" role="tabpanel" class="tab-panel">
+    <div class="detail-card">
+      <p><%= isMentorProfile ? `In mentorship sessions with ${first}, you can talk through any of the topics below, plus college, internships and how to get started in ${person.industry || 'the field'}.` : `${first} is a student exploring ${person.industry || 'career options'}.` %></p>
+      <% if (topics.length) { %>
+        <h3><%= isMentorProfile ? 'What you can work on' : 'Interests' %></h3>
+        <ol class="agenda"><% topics.slice(0, 8).forEach(t => { %><li><%= t.length <= 3 ? t.toUpperCase() : t.replace(/\b\w/g, c => c.toUpperCase()) %></li><% }) %></ol>
+      <% } %>
+      <% if (!isMentorProfile && person.career_goals) { %><h3>Career goals</h3><p class="pre"><%= person.career_goals %></p><% } %>
+    </div>
+    <div class="detail-card">
+      <h3>Details</h3>
+      <dl class="facts">
+        <div><dt>Field</dt><dd><%= person.industry || '—' %></dd></div>
+        <% if (isMentorProfile) { %>
+          <div><dt>Role</dt><dd><%= person.job_title || '—' %></dd></div>
+          <div><dt>Company</dt><dd><%= person.company || '—' %></dd></div>
+          <div><dt>Capacity</dt><dd><%= menteeCount %> / <%= person.max_mentees || 3 %> mentees</dd></div>
+        <% } else { %>
+          <div><dt>Education</dt><dd><%= person.education_level || '—' %></dd></div>
+          <div><dt>School</dt><dd><%= person.school || '—' %></dd></div>
+        <% } %>
+        <div><dt>Member since</dt><dd><%= fmtDate(person.created_at) %></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <% if (isMentorProfile) { %>
+  <section id="tab-availability" role="tabpanel" class="tab-panel" hidden>
+    <div class="detail-card">
+      <h3>Weekly availability</h3>
+      <% if (!availability.length) { %><p class="empty"><%= first %> hasn't posted availability yet.</p><% } else { %>
+        <ul class="avail-list"><% availability.forEach(a => { %><li><strong><%= WEEKDAYS[a.weekday] %></strong> <span><%= fmtTime(a.start_time) %> – <%= fmtTime(a.end_time) %></span></li><% }) %></ul>
+      <% } %>
+      <% if (connected) { %><p style="margin-top:14px"><a class="pill-btn primary" href="/sessions/book/<%= person.id %>">Book a Session</a></p><% } %>
+    </div>
+  </section>
+  <% } %>
+
+  <section id="tab-reviews" role="tabpanel" class="tab-panel" hidden>
+    <div class="detail-card" id="reviews">
+      <% if (!reviews.length) { %><p class="empty">No reviews yet.</p><% } %>
+      <% reviews.forEach(r => { %>
+        <article class="review">
+          <div class="review-head">
+            <%- include('partials/avatar', { name: r.reviewer_name, color: r.avatar_color, size: 'sm' }) %>
+            <strong><%= r.reviewer_name %></strong>
+            <span class="stars" aria-label="<%= r.rating %> out of 5"><%= stars(r.rating) %></span>
+            <span class="meta"><%= fmtDate(r.created_at) %></span>
+            <a class="report-link" href="/report?type=review&id=<%= r.id %>">Report</a>
+          </div>
+          <p><%= r.comment %></p>
+        </article>
+      <% }) %>
+    </div>
+  </section>
+
+  <% if (canRequest) { %>
+  <section id="tab-request" role="tabpanel" class="tab-panel" hidden>
+    <div class="detail-card">
+      <h3>Request mentorship from <%= first %></h3>
+      <% if (relationship && relationship.status === 'declined') { %><p class="meta">Your previous request was declined; you may send a new one.</p><% } %>
+      <form method="post" action="/mentors/<%= person.id %>/request" class="form narrow-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Introduce yourself<textarea name="message" rows="5" minlength="20" maxlength="800" required placeholder="Who you are, what you're working toward, and what you'd like help with."></textarea></label>
+        <button class="btn btn-green" type="submit">Send request</button>
+      </form>
+    </div>
+  </section>
+  <% } %>
+</article>
+<%- include('partials/footer') %>

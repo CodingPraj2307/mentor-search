@@ -1,0 +1,83 @@
+<%
+  // Shared page header: serif headline with one italic word, a short line of
+  // supporting text, and one small interactive widget that suits the page.
+  const w = typeof widget !== 'undefined' ? widget : null;
+  const d = typeof data !== 'undefined' ? data : {};
+  const L = typeof layout !== 'undefined' ? layout : 'split';
+%>
+<% if (L === 'banner') { %>
+<header class="ph-banner">
+  <img src="<%= photoFor(d.slug) || photoFor('mentor') %>" alt="">
+  <div class="ph-banner-copy">
+    <h1 class="ph-title"><%= typeof pre !== 'undefined' ? pre : '' %><em><%= em %></em><%= typeof post !== 'undefined' ? post : '' %></h1>
+    <% if (typeof sub !== 'undefined' && sub) { %><p><%= sub %></p><% } %>
+    <% if (typeof cta !== 'undefined' && cta) { %><a class="btn btn-primary" href="<%= cta[1] %>"><%= cta[0] %></a><% } %>
+  </div>
+</header>
+<% } else { %>
+<header class="ph ph--<%= L %> <%= w ? 'has-widget' : '' %>">
+  <div class="ph-copy">
+    <% if (typeof eyebrow !== 'undefined' && eyebrow) { %><p class="ph-eyebrow"><%= eyebrow %></p><% } %>
+    <h1 class="ph-title"><%= typeof pre !== 'undefined' ? pre : '' %><em><%= em %></em><%= typeof post !== 'undefined' ? post : '' %></h1>
+    <% if (typeof sub !== 'undefined' && sub) { %><p class="ph-sub"><%= sub %></p><% } %>
+    <% if (typeof cta !== 'undefined' && cta) { %><a class="btn btn-primary" href="<%= cta[1] %>"><%= cta[0] %></a><% } %>
+  </div>
+
+  <% if (w === 'fields') { %>
+    <div class="ph-widget" data-quickfilter>
+      <p class="ph-w-label">Quick filter <span data-qf-count></span></p>
+      <div class="ph-chips">
+        <button type="button" class="on" data-qf="">All</button>
+        <% (d.fields || []).forEach(f => { const m = industryMeta(f); %>
+          <button type="button" data-qf="<%= f %>"><%- icon(m.icon, 15) %><%= f.split(' & ')[0] %></button>
+        <% }) %>
+      </div>
+      <button type="button" class="ph-em-link" data-em-open="Who should I reach out to?"><%- include('em', { size: 30 }) %> Not sure? Ask Em to match you</button>
+    </div>
+
+  <% } else if (w === 'countdown') { %>
+    <div class="ph-widget ph-count" <% if (d.at) { %>data-countdown="<%= d.at.replace(' ', 'T') %>"<% } %>>
+      <% if (d.at) { %>
+        <p class="ph-w-label">Next session starts in</p>
+        <div class="ph-clock"><span><b data-cd="d">0</b>days</span><span><b data-cd="h">0</b>hrs</span><span><b data-cd="m">0</b>min</span><span><b data-cd="s">0</b>sec</span></div>
+        <a class="ph-w-link" href="/sessions/<%= d.id %>"><%= d.topic %> with <%= d.with %> →</a>
+      <% } else { %>
+        <p class="ph-w-label">No sessions on the calendar</p>
+        <p class="ph-w-note">Book time with a mentor and your countdown shows up here.</p>
+      <% } %>
+    </div>
+
+  <% } else if (w === 'stepper') { %>
+    <div class="ph-widget">
+      <p class="ph-w-label">How mentorship starts</p>
+      <ol class="ph-steps">
+        <% ['Request sent', 'Mentor accepts', 'First session'].forEach((s, i) => { %>
+          <li class="<%= i < (d.stage || 0) ? 'done' : i === (d.stage || 0) ? 'now' : '' %>"><span><%- i < (d.stage || 0) ? icon('check', 14) : (i + 1) %></span><%= s %></li>
+        <% }) %>
+      </ol>
+    </div>
+
+  <% } else if (w === 'level') { %>
+    <div class="ph-widget ph-level">
+      <span class="ph-ring" data-ring="<%= d.pct || 0 %>" style="--p:0"><b><%= d.done %>/<%= d.total %></b></span>
+      <div><p class="ph-w-label">Level <%= d.level %></p><p class="ph-w-note"><%= d.total - d.done === 0 ? 'Every badge earned. Amazing!' : (d.total - d.done) + ' more to go. Every 2 badges is a new level.' %></p></div>
+    </div>
+
+  <% } else if (w === 'ask') { %>
+    <div class="ph-widget">
+      <p class="ph-w-label">Ask the community</p>
+      <form class="ph-ask" action="<%= d.action || '/forums' %>" method="get" data-ph-ask>
+        <label class="sr-only" for="ph-q">Your question</label>
+        <input id="ph-q" name="title" minlength="5" placeholder="e.g. How did you pick a college major?" maxlength="140">
+      </form>
+      <button type="button" class="ph-em-link" data-em-open="Help me phrase a good question for the community forums"><%- include('em', { size: 30 }) %> Ask Em to help you phrase it</button>
+    </div>
+
+  <% } else if (w === 'photo') { %>
+    <div class="ph-photo"><img src="<%= photoFor(d.slug) || photoFor('mentor') %>" alt=""></div>
+
+  <% } else if (w === 'em') { %>
+    <div class="ph-em"><%- include('em', { size: 110, cls: 'em-float' }) %></div>
+  <% } %>
+</header>
+<% } %>

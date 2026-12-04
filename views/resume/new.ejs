@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<section class="container narrow pad-lg">
+  <%- include('../partials/page-hero', { layout: 'plain', pre: 'Request a ', em: 'resume review', post: '', sub: 'A mentor reads it and sends back a score with written feedback. ' }) %>
+  <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/resume" class="form card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-row">
+      <label>Mentor<select name="mentor_id" required><% mentors.forEach(m => { %><option value="<%= m.id %>" <%= selected === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %></select></label>
+      <label>Target role or program<input name="target_role" value="<%= form.target_role || '' %>" required maxlength="100" placeholder="e.g. Summer engineering internship"></label>
+    </div>
+    <label>Paste your resume<textarea data-resume-input name="resume_text" rows="14" required minlength="100" maxlength="8000" class="mono" placeholder="Copy and paste the text of your resume here."><%= form.resume_text || '' %></textarea></label>
+    <p class="small muted">Remove your phone number and home address before pasting — your mentor doesn't need them.</p>
+    <ul class="checklist" data-resume-check aria-live="polite">
+      <li data-rule="length">At least 100 characters</li>
+      <li data-rule="verbs">Bullets start with action verbs (led, built, organized…)</li>
+      <li data-rule="numbers">Includes numbers that show impact</li>
+      <li data-rule="private">No phone number or street address</li>
+    </ul>
+    <label>Questions for your mentor <span class="muted small">(optional)</span><textarea name="questions" rows="3" maxlength="600"><%= form.questions || '' %></textarea></label>
+    <button class="btn" type="submit">Send for review</button>
+  </form>
+</section>
+<%- include('../partials/footer') %>

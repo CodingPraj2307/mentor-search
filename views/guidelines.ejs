@@ -1,0 +1,44 @@
+<%- include('partials/header') %>
+<section class="container narrow prose pad-lg">
+  <h1>Community Guidelines &amp; Safety</h1>
+  <p class="lead">MentorshipMatch serves students as young as 14. These rules keep everyone safe and every conversation professional.</p>
+  <h2>Everyone must</h2>
+  <ul>
+    <li>Be respectful, encouraging, and professional in every session, message, review, and forum post.</li>
+    <li>Keep communication on MentorshipMatch. Do not share phone numbers, home addresses, or private social media accounts.</li>
+    <li>Never ask for or offer money, gifts, or paid services.</li>
+    <li>Give honest, constructive reviews based on real sessions.</li>
+  </ul>
+  <h2>Mentors must</h2>
+  <ul>
+    <li>Use their real name, job title, and employer.</li>
+    <li>Only meet students through scheduled MentorshipMatch sessions.</li>
+    <li>Never ask a student to keep a conversation secret from parents, guardians, or teachers.</li>
+  </ul>
+  <h2>How we enforce these rules</h2>
+  <ul>
+    <li><strong>Automatic moderation</strong> scans chat messages, forum posts, and reviews for contact-info sharing, requests to move to private apps, money requests, secrecy language, and offensive words. Flagged content goes to our moderation queue.</li>
+    <li><strong>One-click reporting:</strong> every profile, review, forum post, reply, and chat message has a “Report” link.</li>
+    <li><strong>Admin review:</strong> moderators can hide content, suspend accounts (which cancels their upcoming sessions), and every action is recorded in an audit log.</li>
+    <li>Reviews of 2 stars or lower are automatically sent to moderators for follow-up.</li>
+  </ul>
+  <h2 id="privacy">Privacy</h2>
+  <p>We store only what's needed to run the service: your name, email, profile, sessions, and messages. Passwords are hashed with scrypt and a unique salt — we never store them in plain text. Your email address is never shown to other users. You can turn off email notifications at any time in your settings.</p>
+  <h2 id="sources">Sources &amp; credits</h2>
+  <ul>
+    <li>Built with Node.js, Express, EJS, and SQLite (all open-source, MIT/public-domain licensed).</li>
+    <li>Video sessions use free <a href="https://jitsi.org/" rel="noopener">Jitsi Meet</a> rooms (Apache 2.0).</li>
+    <li>Fonts: Figtree, Inter, Source Serif 4 and Nunito via Google Fonts (SIL Open Font License).</li>
+    <li>Logo and the "Em" mascot are original artwork made for MentorshipMatch.</li>
+    <li>Em's AI answers use the Claude API by Anthropic when an API key is configured; otherwise a built-in rule-based guide answers.</li>
+    <li>Icons are standard Unicode emoji and original SVGs; all people, companies, and schools in the demo data are fictional.</li>
+  </ul>
+  <h3>Photographs</h3>
+  <p class="small muted">All photos are openly licensed and were found through Openverse. They were resized; no other changes were made.</p>
+  <ul class="small">
+    <% Object.values(PHOTO_CREDITS).forEach(c => { %>
+      <li>“<%= c.title %>” by <%= c.creator || 'unknown' %>, <%= c.license %>. <a href="<%= c.source %>" rel="noopener">Source</a></li>
+    <% }) %>
+  </ul>
+</section>
+<%- include('partials/footer') %>

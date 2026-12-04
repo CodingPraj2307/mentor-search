@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · MentorshipMatch</title>
+  <meta name="description" content="MentorshipMatch connects high school and college students with professionals for free mentorship.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/svg+xml" href="/img/logo-icon.svg">
+  <script src="/js/app.js" defer></script>
+  <script src="/js/em.js" defer></script>
+</head>
+<body class="<%= typeof bare !== 'undefined' && bare ? 'bare' : '' %>">
+<a class="skip-link" href="#main">Skip to main content</a>
+<% const isBare = typeof bare !== 'undefined' && bare; const appShell = currentUser && !isBare; %>
+<% if (appShell) { const role = currentUser.role;
+  const on = (p, exact) => exact ? path === p : path.startsWith(p);
+  const nav = role === 'admin' ? [
+    ['grid', 'Overview', '/admin', true], ['people', 'Users', '/admin/users'], ['flag', 'Reports', '/admin/reports'],
+    ['calendar', 'Sessions & Reviews', '/admin/sessions'], ['mail', 'Emails', '/admin/emails'], ['list', 'Audit Log', '/admin/audit'],
+    ['search', 'Browse Mentors', '/mentors'], ['chat', 'Community', '/forums'] ]
+  : role === 'mentor' ? [
+    ['discover', 'Discover', '/dashboard'], ['people', 'My Mentees', '/requests'], ['calendar', 'Sessions', '/sessions'],
+    ['clock', 'Availability', '/availability'], ['doc', 'Resume Reviews', '/resume'], ['chat', 'Community', '/forums'], ['medal', 'Badges', '/badges'] ]
+  : [
+    ['discover', 'Discover', '/dashboard'], ['search', 'Find Mentors', '/mentors'], ['people', 'My Mentors', '/requests'],
+    ['calendar', 'Sessions', '/sessions'], ['bookmark', 'Saved', '/saved'], ['doc', 'Resume Reviews', '/resume'],
+    ['chat', 'Community', '/forums'], ['medal', 'Badges', '/badges'] ];
+  const cta = role === 'admin' ? ['flag', 'Review Reports', '/admin/reports'] : role === 'mentor' ? ['plus', 'Add Availability', '/availability'] : ['search', 'Find a Mentor', '/mentors'];
+%>
+<header class="site-header ss-header">
+  <div class="nav-row">
+    <button type="button" class="tb-menu" data-sidebar-open aria-controls="sidebar" aria-expanded="false"><span class="sr-only">Open menu</span><%- icon('menu', 22) %></button>
+    <a class="brand-link" href="<%= role === 'admin' ? '/admin' : '/dashboard' %>" aria-label="MentorshipMatch home"><%- include('logo', { variant: 'color' }) %></a>
+    <div class="nav-left">
+      <details class="browse">
+        <summary>Browse <span class="chev" aria-hidden="true">⌄</span></summary>
+        <div class="browse-menu">
+          <p class="browse-title">Explore mentors by field</p>
+          <div class="browse-grid">
+            <% INDUSTRY_LIST.forEach(i => { const m = industryMeta(i); %>
+              <a href="/mentors?industry=<%= encodeURIComponent(i) %>"><span class="browse-emoji" style="background:<%= m.from %>;color:<%= m.ink %>"><%- icon(m.icon, 16) %></span><%= i %></a>
+            <% }) %>
+          </div>
+          <div class="browse-foot"><a href="/mentors">All mentors →</a><a href="/forums">Industry forums →</a></div>
+        </div>
+      </details>
+      <a href="/forums" class="nav-link <%= path.startsWith('/forums') ? 'active' : '' %>">Community <span class="new-pill">New</span></a>
+    </div>
+    <form class="nav-search" action="/mentors" method="get" role="search">
+      <%- include('icon', { name: 'search', size: 18 }) %>
+      <label class="sr-only" for="nav-q">Search</label>
+      <input id="nav-q" name="q" type="search" placeholder="Search mentors, fields, skills, and more" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
+    </form>
+    <nav class="main-nav ss-right" aria-label="Account">
+      <a class="nav-link" href="<%= cta[2] %>"><%= role === 'mentee' ? 'My Mentors' : role === 'mentor' ? 'My Mentees' : 'Reports' %></a>
+      <a href="/notifications" class="bell" aria-label="Notifications<%= unreadCount ? ', ' + unreadCount + ' unread' : '' %>"><%- include('icon', { name: 'bell', size: 20 }) %><% if (unreadCount) { %><span class="badge"><%= unreadCount %></span><% } %></a>
+      <a class="hdr-avatar" href="<%= role === 'admin' ? '/profile/edit' : '/users/' + currentUser.id %>" aria-label="Your profile"><span class="avatar" style="background:<%= currentUser.avatar_color || '#1E4FD8' %>"><%= initials(currentUser.name) %></span></a>
+    </nav>
+  </div>
+</header>
+<div class="app" data-app>
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="sb-top"><button type="button" class="sb-collapse" data-sidebar-collapse aria-label="Collapse sidebar" aria-pressed="false"><%- include('icon', { name: 'panel', size: 20 }) %></button></div>
+    <nav class="sb-nav" aria-label="Main">
+      <% nav.forEach(([icon, label, href, exact]) => { const active = on(href, exact); %>
+        <div class="sb-item-wrap">
+          <a class="sb-item <%= active ? 'active' : '' %>" href="<%= href %>" <%= active ? 'aria-current=page' : '' %> title="<%= label %>"><%- include('icon', { name: icon, size: 20 }) %><span class="sb-label"><%= label %></span></a>
+        </div>
+      <% }) %>
+    </nav>
+    <div class="sb-foot">
+      <% if (typeof level !== 'undefined' && level) { %>
+        <a class="sb-level" href="/badges" title="<%= level.earned %> of <%= level.total %> badges earned"><span class="lvl-chip">L<%= level.n %></span><span class="sb-label">Level <%= level.n %></span></a>
+      <% } %>
+      <details class="user-menu up">
+        <summary class="sb-user"><span class="avatar sm" style="background:<%= currentUser.avatar_color || '#1E4FD8' %>"><%= initials(currentUser.name) %></span><span class="sb-label"><strong><%= currentUser.name %></strong></span></summary>
+        <div class="menu">
+          <% if (role !== 'admin') { %><a href="/users/<%= currentUser.id %>">View Profile</a><% } %>
+          <a href="/profile/edit">Settings</a>
+          <a href="/notifications">Notifications<%= unreadCount ? ' (' + unreadCount + ')' : '' %></a>
+          <a href="/guidelines">Help &amp; Safety</a>
+          <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign Out</button></form>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <div class="sb-backdrop" data-sidebar-close hidden></div>
+  <div class="app-main">
+<% } else if (!isBare) { %>
+<% if (!currentUser || currentUser.role !== 'admin') { %>
+<div class="announce" data-dismiss-key="announce-invite">
+  <p><% if (currentUser && currentUser.role === 'mentor') { %>Know a colleague who'd make a great mentor? Invite them and help another student find their path.<% } else { %>Know a professional who loves their work? Invite them to mentor — it's free and takes 2 minutes.<% } %>
+    <a href="<%= currentUser ? '/guidelines#invite' : '/register?role=mentor' %>">Invite now ›</a></p>
+  <button type="button" class="announce-close" data-dismiss aria-label="Dismiss announcement">✕</button>
+</div>
+<% } %>
+<header class="site-header">
+  <div class="nav-row">
+    <a class="brand-link" href="<%= currentUser ? '/dashboard' : '/' %>" aria-label="MentorshipMatch home"><%- include('logo', { variant: 'color' }) %></a>
+    <div class="nav-left">
+      <details class="browse">
+        <summary>Browse <span class="chev" aria-hidden="true">⌄</span></summary>
+        <div class="browse-menu">
+          <p class="browse-title">Explore mentors by field</p>
+          <div class="browse-grid">
+            <% INDUSTRY_LIST.forEach(i => { const m = industryMeta(i); %>
+              <a href="/mentors?industry=<%= encodeURIComponent(i) %>"><span class="browse-emoji" style="background:<%= m.from %>;color:<%= m.ink %>"><%- icon(m.icon, 16) %></span><%= i %></a>
+            <% }) %>
+          </div>
+          <div class="browse-foot"><a href="/mentors">All mentors →</a><a href="/forums">Industry forums →</a></div>
+        </div>
+      </details>
+      <div class="nav-anchor">
+        <a href="/forums" class="nav-link <%= path.startsWith('/forums') ? 'active' : '' %>">Community <span class="new-pill">New</span></a>
+        <% if (currentUser && path === '/dashboard') { %>
+          <div class="coachmark light" data-dismiss-key="cm-community" role="note">
+            <button type="button" class="cm-close" data-dismiss aria-label="Dismiss tip">✕</button>
+            <h3>Introducing Community Forums</h3>
+            <p>Ask questions, share opportunities and hear from professionals in every field — all in one place.</p>
+            <a class="btn btn-green btn-sm" href="/forums">Go to Community</a>
+          </div>
+        <% } %>
+      </div>
+    </div>
+    <form class="nav-search" action="/mentors" method="get" role="search">
+      <span aria-hidden="true">⌕</span>
+      <label class="sr-only" for="nav-q">Search</label>
+      <input id="nav-q" name="q" type="search" placeholder="Search mentors, fields, skills, and more" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
+    </form>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="main-nav" data-nav-toggle><span class="sr-only">Menu</span><%- icon('menu', 22) %></button>
+    <nav id="main-nav" class="main-nav" aria-label="Main">
+      <% if (currentUser) { %>
+        <% if (currentUser.role === 'admin') { %>
+          <a class="nav-link <%= path.startsWith('/admin') ? 'active' : '' %>" href="/admin">Admin Panel</a>
+        <% } else { %>
+          <a class="nav-link <%= path.startsWith('/requests') ? 'active' : '' %>" href="/requests"><%= currentUser.role === 'mentor' ? 'My Mentees' : 'My Mentors' %></a>
+        <% } %>
+        <a href="/notifications" class="bell" aria-label="Notifications<%= unreadCount ? ', ' + unreadCount + ' unread' : '' %>">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <% if (unreadCount) { %><span class="badge"><%= unreadCount %></span><% } %>
+        </a>
+        <details class="user-menu">
+          <summary><span class="avatar sm" style="background:<%= currentUser.avatar_color || '#1E4FD8' %>"><%= initials(currentUser.name) %></span><span class="sr-only">Account menu</span></summary>
+          <div class="menu">
+            <div class="menu-head"><strong><%= currentUser.name %></strong><small><%= currentUser.role === 'mentee' ? 'Student' : currentUser.role[0].toUpperCase() + currentUser.role.slice(1) %></small></div>
+            <% if (currentUser.role === 'admin') { %>
+              <a href="/admin">Overview</a><a href="/admin/users">Users</a><a href="/admin/reports">Reports</a><a href="/admin/sessions">Sessions</a><a href="/admin/emails">Emails</a><a href="/admin/audit">Audit log</a>
+            <% } else { %>
+              <a href="/dashboard">Dashboard</a>
+              <a href="/sessions">My Sessions</a>
+              <% if (currentUser.role === 'mentee') { %><a href="/saved">Saved Mentors</a><% } %>
+              <% if (currentUser.role === 'mentor') { %><a href="/availability">Availability</a><% } %>
+              <a href="/resume">Resume Reviews</a>
+              <a href="/badges">Badges</a>
+              <hr>
+              <a href="/users/<%= currentUser.id %>">View Profile</a>
+            <% } %>
+            <a href="/profile/edit">Settings</a>
+            <a href="/guidelines">Help &amp; Safety</a>
+            <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign Out</button></form>
+          </div>
+        </details>
+      <% } else { %>
+        <a class="nav-link" href="/login">Sign In</a>
+        <a href="/register" class="btn btn-green btn-sm" data-open-modal="signup-modal">Sign Up</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<% } %>
+<main id="main" tabindex="-1">
+<% if (flash) { %>
+  <div class="container"><div class="flash flash-<%= flash.type %>" role="status"><%= flash.text %></div></div>
+<% } %>

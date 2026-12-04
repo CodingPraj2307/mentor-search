@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+<section class="container narrow pad-lg">
+  <%- include('partials/page-hero', { layout: 'banner', pre: 'When are you ', em: 'free', post: '?', sub: 'Students can only book sessions inside these weekly blocks. Sessions are 30, 45 or 60 minutes.', data: { slug: 'mentor2' } }) %>
+  <form method="post" action="/availability" class="form card form-inline">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Day<select name="weekday"><% WEEKDAYS.forEach((d, i) => { %><option value="<%= i %>"><%= d %></option><% }) %></select></label>
+    <label>From<input type="time" name="start_time" value="17:00" step="900" required></label>
+    <label>To<input type="time" name="end_time" value="19:00" step="900" required></label>
+    <button class="btn" type="submit">Add block</button>
+  </form>
+  <div class="card">
+    <% if (!slots.length) { %><p class="empty">No availability yet — add your first block above.</p><% } %>
+    <ul class="list">
+      <% slots.forEach(s => { %>
+        <li class="list-item"><div class="grow"><strong><%= WEEKDAYS[s.weekday] %></strong> · <%= fmtTime(s.start_time) %> – <%= fmtTime(s.end_time) %></div>
+          <form method="post" action="/availability/<%= s.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit" data-confirm="Remove this availability block?">Remove</button></form></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<%- include('partials/footer') %>

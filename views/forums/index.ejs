@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <% const myGroup = groups.find(g => g.industry === myIndustry) || groups[0]; %>
+  <%- include('../partials/page-hero', { layout: 'center', eyebrow: 'Community', pre: 'Ask the people who ', em: 'know', post: '.', sub: 'Questions, advice and opportunities from students and professionals in every field.', widget: 'ask', data: { action: myGroup ? '/forums/' + myGroup.id : '/forums' } }) %>
+  <div class="dash-grid">
+    <div class="grid-auto-sm">
+      <% groups.forEach(g => { %>
+        <a class="card forum-card <%= g.industry === myIndustry ? 'mine' : '' %>" href="/forums/<%= g.id %>">
+          <span class="forum-icon" aria-hidden="true"><%- icon(industryMeta(g.industry).icon, 24) %></span>
+          <strong><%= g.industry %></strong>
+          <span class="small muted"><%= g.posts %> post<%= g.posts === 1 ? '' : 's' %><%= g.industry === myIndustry ? ' · Your field' : '' %></span>
+        </a>
+      <% }) %>
+    </div>
+    <aside class="card">
+      <h2>Recent discussions</h2>
+      <% if (!recent.length) { %><p class="empty">No posts yet.</p><% } %>
+      <ul class="list"><% recent.forEach(p => { %>
+        <li class="list-item"><span class="forum-mini" aria-hidden="true"><%- icon(industryMeta(p.industry).icon, 18) %></span><div class="grow"><a href="/forums/post/<%= p.id %>"><%= p.title %></a><br><span class="small muted"><%= p.name %> · <%= p.replies %> repl<%= p.replies === 1 ? 'y' : 'ies' %></span></div></li>
+      <% }) %></ul>
+    </aside>
+  </div>
+</section>
+<%- include('../partials/footer') %>

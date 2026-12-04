@@ -1,0 +1,22 @@
+<% const emSize = (typeof size !== 'undefined' && size) || 56; const uid = 'em' + Math.random().toString(36).slice(2, 8); %>
+<svg class="em <%= typeof cls !== 'undefined' ? cls : '' %>" width="<%= emSize %>" height="<%= Math.round(emSize * 0.8) %>" viewBox="0 0 120 96" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="<%= uid %>-l"><circle cx="27" cy="20" r="16"/></clipPath>
+    <clipPath id="<%= uid %>-r"><circle cx="93" cy="20" r="16"/></clipPath>
+  </defs>
+  <g class="em-bob">
+    <path class="em-limb em-a" d="M13 88 L24 56 Q28 47 37 48.5 L57 69"/>
+    <path class="em-limb em-b" d="M107 88 L96 56 Q92 47 83 48.5 L63 69"/>
+    <rect class="em-hand" x="47" y="61" width="26" height="15" rx="7.5" transform="rotate(32 60 68.5)"/>
+    <g class="em-eye" data-cx="27" data-cy="20">
+      <circle class="em-white em-a" cx="27" cy="20" r="16"/>
+      <g class="em-pupil"><circle class="em-iris" cx="27" cy="21" r="7"/><circle class="em-glint" cx="29.5" cy="18.5" r="2.2"/></g>
+      <rect class="em-lid em-a" x="9" y="2" width="36" height="36" clip-path="url(#<%= uid %>-l)"/>
+    </g>
+    <g class="em-eye" data-cx="93" data-cy="20">
+      <circle class="em-white em-b" cx="93" cy="20" r="16"/>
+      <g class="em-pupil"><circle class="em-iris" cx="93" cy="21" r="7"/><circle class="em-glint" cx="95.5" cy="18.5" r="2.2"/></g>
+      <rect class="em-lid em-b" x="75" y="2" width="36" height="36" clip-path="url(#<%= uid %>-r)"/>
+    </g>
+  </g>
+</svg>

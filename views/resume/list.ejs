@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<section class="container narrow pad-lg">
+  <%- include('../partials/page-hero', { layout: 'plain', pre: '', em: 'Resume reviews', post: '', sub: isMentor ? 'Students who asked you for resume feedback.' : 'Get line-by-line feedback from your mentors.', cta: isMentor ? null : ['Request a review', '/resume/new'] }) %>
+  <div class="card">
+    <% if (!rows.length) { %><p class="empty">No resume reviews yet.</p><% } %>
+    <ul class="list">
+      <% rows.forEach(r => { %>
+        <li class="list-item"><div class="grow"><a href="/resume/<%= r.id %>"><strong><%= r.target_role %></strong></a><br><span class="small muted"><%= isMentor ? 'From' : 'To' %> <%= r.other_name %> · <%= fmtDate(r.created_at) %></span></div>
+          <span class="pill pill-<%= r.status %>"><%= r.status %></span></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<%- include('../partials/footer') %>

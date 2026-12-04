@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<section class="container narrow pad-lg">
+  <h1>Report a concern</h1>
+  <p class="muted">Reports are confidential. The person you report will not see who reported them. If someone is in immediate danger, call 911.</p>
+  <form method="post" action="/report" class="form card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="target_type" value="<%= type %>">
+    <input type="hidden" name="target_id" value="<%= id %>">
+    <fieldset><legend>What's the problem?</legend>
+      <% REPORT_REASONS.forEach((r, i) => { %><label class="check"><input type="radio" name="reason" value="<%= r %>" <%= i === 0 ? 'required' : '' %>> <%= r %></label><% }) %>
+    </fieldset>
+    <label>Details <span class="muted small">(optional)</span><textarea name="details" rows="4" maxlength="1000"></textarea></label>
+    <button class="btn" type="submit">Submit report</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

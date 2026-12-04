@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+<section class="auth-stage">
+  <div class="auth-card2 wide">
+    <span class="auth-logo"><%- include('../partials/logo', { variant: 'color' }) %></span>
+    <h1>Welcome</h1>
+    <p class="auth-sub">Sign up to MentorshipMatch.</p>
+    <% if (errors.length) { %><div class="flash flash-error" role="alert"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <form method="post" action="/register" class="form2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <fieldset class="segmented">
+        <legend class="sr-only">I'm joining as a</legend>
+        <label><input type="radio" name="role" value="mentee" <%= form.role !== 'mentor' ? 'checked' : '' %>><span><%- icon('graduate', 18) %> I'm a Student</span></label>
+        <label><input type="radio" name="role" value="mentor" <%= form.role === 'mentor' ? 'checked' : '' %>><span><%- icon('briefcase', 18) %> I'm a Mentor</span></label>
+      </fieldset>
+      <div class="float"><input id="r-name" name="name" value="<%= form.name || '' %>" required maxlength="60" autocomplete="name" placeholder=" "><label for="r-name">Full name*</label></div>
+      <div class="float"><input id="r-email" type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email" placeholder=" "><label for="r-email">Email address*</label></div>
+      <div class="two">
+        <div class="float select"><select id="r-ind" name="industry"><option value="">Choose…</option><% INDUSTRIES.forEach(i => { %><option <%= form.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select><label for="r-ind">Field</label></div>
+        <div class="float select" data-mentee-only><select id="r-edu" name="education_level"><option value="High School" <%= form.education_level === 'High School' ? 'selected' : '' %>>High school</option><option value="College" <%= form.education_level === 'College' ? 'selected' : '' %>>College</option></select><label for="r-edu">Education level</label></div>
+      </div>
+      <div class="float has-eye"><input id="r-pw" type="password" name="password" required minlength="8" autocomplete="new-password" placeholder=" " data-pw-check="pw-rules"><label for="r-pw">Password*</label>
+        <button type="button" class="eye" data-eye="r-pw" aria-label="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="pw-rules" id="pw-rules" aria-live="polite">
+        <p>Your password must contain:</p>
+        <ul><li data-rule="len">At least 8 characters</li><li data-rule="letter">At least one letter (a–z)</li><li data-rule="num">At least one number (0–9)</li></ul>
+      </div>
+      <div class="float"><input id="r-confirm" type="password" name="confirm" required minlength="8" autocomplete="new-password" placeholder=" "><label for="r-confirm">Confirm password*</label></div>
+      <label class="check small"><input type="checkbox" name="agree" value="1" <%= form.agree ? 'checked' : '' %>> I agree to the <a href="/guidelines" target="_blank">Community Guidelines</a> and will keep all communication on MentorshipMatch.</label>
+      <button class="btn btn-green btn-block btn-tall" type="submit">Continue</button>
+    </form>
+    <p class="auth-alt">Already have an account? <a href="/login">Log in</a></p>
+  </div>
+</section>
+<%- include('../partials/footer') %>

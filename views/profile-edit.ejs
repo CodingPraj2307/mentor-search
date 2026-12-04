@@ -1,0 +1,61 @@
+<%- include('partials/header') %>
+<% const isMentor = currentUser.role === 'mentor'; %>
+<section class="container narrow pad-lg">
+  <%- include('partials/page-hero', { layout: 'plain', pre: 'Edit your ', em: 'profile', post: '', sub: 'A complete profile gets better matches. ' }) %>
+  <div class="strength" data-strength><span class="strength-bar"><i style="width:0%"></i></span><span data-strength-label>Profile strength</span></div>
+  <% if (errors.length) { %><div class="flash flash-error" role="alert"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+  <form method="post" action="/profile/edit" class="form card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2>About you</h2>
+    <div class="form-row">
+      <label>Full name<input name="name" value="<%= profile.name || currentUser.name %>" required maxlength="60"></label>
+      <label>Location <span class="muted small">(city/state or “Remote”)</span><input name="location" value="<%= profile.location || '' %>" maxlength="80"></label>
+    </div>
+    <label>Headline<input name="headline" value="<%= profile.headline || '' %>" maxlength="120" placeholder="<%= isMentor ? 'e.g. Software engineer helping first-gen students into tech' : 'e.g. Junior interested in biomedical engineering' %>"></label>
+    <label>Bio<textarea name="bio" rows="4" maxlength="1500"><%= profile.bio || '' %></textarea></label>
+    <h2><%= isMentor ? 'Professional background' : 'School & goals' %></h2>
+    <div class="form-row">
+      <label><%= isMentor ? 'Industry' : 'Field of interest' %>
+        <select name="industry"><option value="">Choose…</option><% INDUSTRIES.forEach(i => { %><option <%= profile.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select>
+      </label>
+      <% if (isMentor) { %>
+        <label>Years of experience<input type="number" name="years_experience" min="0" max="60" value="<%= profile.years_experience || 0 %>"></label>
+      <% } else { %>
+        <label>Education level<select name="education_level"><% ['High School','College'].forEach(l => { %><option <%= profile.education_level === l ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+      <% } %>
+    </div>
+    <% if (isMentor) { %>
+    <div class="form-row">
+      <label>Job title<input name="job_title" value="<%= profile.job_title || '' %>" maxlength="100"></label>
+      <label>Company / organization<input name="company" value="<%= profile.company || '' %>" maxlength="100"></label>
+    </div>
+    <% } %>
+    <label><%= isMentor ? 'Alma mater' : 'School' %><input name="school" value="<%= profile.school || '' %>" maxlength="100"></label>
+    <label><%= isMentor ? 'Topics you can help with' : 'Academic interests' %> <span class="muted small">(comma-separated, used for matching)</span>
+      <input name="interests" value="<%= profile.interests || '' %>" placeholder="e.g. computer science, robotics, internships"></label>
+    <% if (!isMentor) { %>
+      <label>Career goals<textarea name="career_goals" rows="3" maxlength="800" placeholder="What do you hope to do, and what help do you need?"><%= profile.career_goals || '' %></textarea></label>
+    <% } else { %>
+      <div class="form-row">
+        <label>Maximum active mentees<input type="number" name="max_mentees" min="1" max="20" value="<%= profile.max_mentees || 5 %>"></label>
+        <label class="check pad-top"><input type="checkbox" name="accepting" value="1" <%= profile.accepting !== 0 ? 'checked' : '' %>> Accepting new mentees</label>
+      </div>
+    <% } %>
+    <% if (!isMentor) { %><input type="hidden" name="accepting" value="1"><% } %>
+    <h2>Settings</h2>
+    <label class="check"><input type="checkbox" name="email_notifications" value="1" <%= currentUser.email_notifications ? 'checked' : '' %>> Email me about requests, bookings, reviews and replies</label>
+    <div class="form-actions"><button class="btn" type="submit">Save profile</button><a href="/users/<%= currentUser.id %>" class="btn btn-ghost">Cancel</a></div>
+  </form>
+
+  <form method="post" action="/profile/password" class="form card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2>Change password</h2>
+    <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
+    <div class="form-row">
+      <label>New password<input type="password" name="new_password" required minlength="8" autocomplete="new-password"></label>
+      <label>Confirm new password<input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+    </div>
+    <button class="btn btn-outline" type="submit">Update password</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

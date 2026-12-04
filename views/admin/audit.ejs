@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <h1>Audit log</h1>
+  <p class="muted">Every admin action is recorded for accountability.</p>
+  <div class="card table-wrap">
+    <table class="table"><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th></tr></thead><tbody>
+      <% rows.forEach(r => { %><tr><td class="small nowrap"><%= fmtDateTime(r.created_at) %></td><td><%= r.admin_name || '—' %></td><td><strong><%= r.action %></strong></td><td><%= r.details %></td></tr><% }) %>
+    </tbody></table>
+  </div>
+</section>
+<%- include('../partials/footer') %>

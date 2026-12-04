@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<section class="container pad-lg">
+  <%- include('partials/page-hero', { layout: 'split', pre: 'Find someone who ', em: 'gets it', post: '.', sub: `Search ${mentors.length} professional${mentors.length === 1 ? '' : 's'} by name, field, or skill.`, widget: 'fields', data: { fields: [...new Set(mentors.map(m => m.industry).filter(Boolean))].slice(0, 6) } }) %>
+  <form method="get" action="/mentors" class="card filters" role="search">
+    <label class="grow">Search<input type="search" name="q" value="<%= f.q %>" placeholder="e.g. robotics, nursing, Priya"></label>
+    <label>Field<select name="industry"><option value="">All fields</option><% INDUSTRIES.forEach(i => { %><option <%= f.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></label>
+    <label>Rating<select name="min_rating"><option value="">Any</option><% [[3,'3★ +'],[4,'4★ +'],[4.5,'4.5★ +']].forEach(([v,l]) => { %><option value="<%= v %>" <%= f.min_rating === v ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+    <label>Sort by<select name="sort"><option value="rating" <%= f.sort==='rating'?'selected':'' %>>Top rated</option><option value="reviews" <%= f.sort==='reviews'?'selected':'' %>>Most reviewed</option><option value="experience" <%= f.sort==='experience'?'selected':'' %>>Most experience</option><option value="name" <%= f.sort==='name'?'selected':'' %>>Name</option></select></label>
+    <label class="check"><input type="checkbox" name="accepting" value="1" <%= f.accepting ? 'checked' : '' %>> Accepting mentees</label>
+    <button class="btn" type="submit">Search</button>
+    <% if (f.q || f.industry || f.min_rating || f.accepting) { %><a class="btn btn-ghost" href="/mentors">Clear</a><% } %>
+  </form>
+
+  <% if (recommended.length) { %>
+    <h2>Best matches for you</h2>
+    <p class="muted small">Ranked by shared interests, your field, ratings, availability and your career goals. <a href="/profile/edit">Improve your matches</a></p>
+    <div class="card-grid"><% recommended.forEach(m => { %><%- include('partials/mentor-card', { m }) %><% }) %></div>
+    <h2 class="pad-top">All mentors</h2>
+  <% } %>
+
+  <% if (!mentors.length) { %><div class="card empty">No mentors match those filters. Try a broader search.</div><% } %>
+  <div class="card-grid"><% mentors.forEach(m => { %><%- include('partials/mentor-card', { m }) %><% }) %></div>
+</section>
+<%- include('partials/footer') %>
