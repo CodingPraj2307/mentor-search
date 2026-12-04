@@ -1732,3 +1732,12 @@ a { color: var(--cobalt); }
   font-size: .82rem; padding: 5px 13px; border-radius: 99px; cursor: pointer; }
 .endorse-btn:hover { border-color: var(--violet); }
 .endorse-btn.on { background: var(--green-tint); border-color: var(--green); color: var(--green-ink); }
+
+/* Admin reports */
+.rep-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 4px 0 18px; }
+.bar-pair { display: flex; align-items: flex-end; gap: 3px; width: 100%; max-width: 46px; height: 100%; }
+.bar-alt { background: linear-gradient(180deg, var(--orange-tint), var(--orange)); }
+.legend { display: flex; align-items: center; gap: 7px; font-size: .78rem; color: var(--violet-muted); margin: 12px 0 0; }
+.key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.key-a { background: var(--violet); }
+.key-b { background: var(--orange); }

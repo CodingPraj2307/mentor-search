@@ -30,7 +30,7 @@ flowchart TB
             R9["questions.js<br/>Q&A · visibility"]
             R10["search.js<br/>site-wide search"]
             R6["main.js<br/>dashboard · profile · notifications"]
-            R7["admin.js<br/>moderation · users · audit"]
+            R7["admin.js<br/>moderation · users · audit · reports"]
             R8["assistant.js<br/>Em"]
         end
         subgraph lib["Service layer (lib/)"]

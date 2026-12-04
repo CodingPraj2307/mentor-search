@@ -180,4 +180,156 @@ router.get('/audit', (req, res) => {
   res.render('admin/audit', { title: 'Audit log', rows });
 });
 
+// ---------- Analytics ----------
+// Reports over a chosen window. Every number here is computed from the database
+// at request time rather than stored anywhere, so a report can never disagree
+// with the data it describes. The window is shown as real dates next to each
+// report so a reader can check a figure by hand.
+const RANGES = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days', 0: 'All time' };
+
+function windowFor(daysRaw) {
+  const days = Object.keys(RANGES).map(Number).includes(Number(daysRaw)) ? Number(daysRaw) : 30;
+  // SQLite compares these as text, which is safe because the format is
+  // zero-padded and sorts chronologically.
+  const from = days === 0
+    ? one(`SELECT '1970-01-01' AS d`).d
+    : one(`SELECT date('now','localtime',?) AS d`, `-${days - 1} days`).d;
+  const to = one(`SELECT date('now','localtime') AS d`).d;
+  return { days, from, to, label: RANGES[days] };
+}
+
+function analyticsData(w) {
+  const n = (sql, ...p) => one(sql, ...p).n;
+  const inRange = 'date(created_at) BETWEEN ? AND ?';
+
+  const sessionsHeld = n(
+    `SELECT COUNT(*) n FROM sessions WHERE status = 'completed' AND date(scheduled_at) BETWEEN ? AND ?`, w.from, w.to);
+  const questionsAsked = n(`SELECT COUNT(*) n FROM questions WHERE hidden = 0 AND ${inRange}`, w.from, w.to);
+  const questionsAnswered = n(
+    `SELECT COUNT(*) n FROM questions q WHERE q.hidden = 0 AND date(q.created_at) BETWEEN ? AND ?
+       AND EXISTS (SELECT 1 FROM answers a WHERE a.question_id = q.id AND a.hidden = 0)`, w.from, w.to);
+
+  const kpis = {
+    newMembers: n(`SELECT COUNT(*) n FROM users WHERE role != 'admin' AND ${inRange}`, w.from, w.to),
+    newMentorships: n(`SELECT COUNT(*) n FROM mentorship_requests WHERE status = 'accepted' AND ${inRange}`, w.from, w.to),
+    sessionsHeld,
+    hoursMentored: Math.round(
+      (one(`SELECT COALESCE(SUM(duration_min),0) n FROM sessions
+              WHERE status = 'completed' AND date(scheduled_at) BETWEEN ? AND ?`, w.from, w.to).n / 60) * 10) / 10,
+    questionsAsked,
+    answerRate: questionsAsked ? Math.round((questionsAnswered / questionsAsked) * 100) : null,
+    reviewsLeft: n(`SELECT COUNT(*) n FROM reviews WHERE hidden = 0 AND ${inRange}`, w.from, w.to),
+    avgRating: one(`SELECT ROUND(AVG(rating),2) n FROM reviews WHERE hidden = 0 AND ${inRange}`, w.from, w.to).n,
+    reportsOpened: n(`SELECT COUNT(*) n FROM reports WHERE ${inRange}`, w.from, w.to),
+    reportsResolved: n(`SELECT COUNT(*) n FROM reports WHERE status IN ('resolved','dismissed')
+                          AND date(resolved_at) BETWEEN ? AND ?`, w.from, w.to),
+  };
+
+  // Weekly buckets across the window, so the shape of the chart matches the range.
+  const weeks = w.days === 0 ? 12 : Math.max(1, Math.ceil(w.days / 7));
+  const trend = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const start = one(`SELECT date('now','localtime',?) AS d`, `-${(i + 1) * 7 - 1} days`).d;
+    const end = one(`SELECT date('now','localtime',?) AS d`, `-${i * 7} days`).d;
+    trend.push({
+      label: i === 0 ? 'This wk' : `${i}w`,
+      from: start,
+      to: end,
+      sessions: one(`SELECT COUNT(*) n FROM sessions WHERE status != 'cancelled'
+                       AND date(scheduled_at) BETWEEN ? AND ?`, start, end).n,
+      signups: one(`SELECT COUNT(*) n FROM users WHERE role != 'admin'
+                      AND date(created_at) BETWEEN ? AND ?`, start, end).n,
+    });
+  }
+
+  const topMentors = all(
+    `SELECT u.id, u.name, p.industry,
+            COUNT(DISTINCT s.id) AS sessions,
+            ROUND(AVG(r.rating), 2) AS rating,
+            COUNT(DISTINCT r.id) AS reviews
+       FROM users u
+       JOIN profiles p ON p.user_id = u.id
+       LEFT JOIN sessions s ON s.mentor_id = u.id AND s.status = 'completed'
+            AND date(s.scheduled_at) BETWEEN ? AND ?
+       LEFT JOIN reviews r ON r.reviewee_id = u.id AND r.hidden = 0
+      WHERE u.role = 'mentor' AND u.status = 'active'
+      GROUP BY u.id
+      ORDER BY sessions DESC, rating DESC NULLS LAST, u.name
+      LIMIT 10`, w.from, w.to);
+
+  const byIndustry = all(
+    `SELECT p.industry,
+            SUM(CASE WHEN u.role = 'mentor' THEN 1 ELSE 0 END) AS mentors,
+            SUM(CASE WHEN u.role = 'mentee' THEN 1 ELSE 0 END) AS students,
+            COUNT(*) AS total
+       FROM users u JOIN profiles p ON p.user_id = u.id
+      WHERE u.role != 'admin' AND p.industry != ''
+      GROUP BY p.industry ORDER BY total DESC`);
+
+  const ratings = all(
+    `SELECT rating, COUNT(*) n FROM reviews WHERE hidden = 0 AND ${inRange}
+      GROUP BY rating ORDER BY rating DESC`, w.from, w.to);
+
+  // Where the platform is failing its students right now.
+  const unanswered = all(
+    `SELECT q.id, q.title, q.industry, q.created_at, u.name
+       FROM questions q JOIN users u ON u.id = q.user_id
+      WHERE q.hidden = 0 AND q.visibility = 'public'
+        AND NOT EXISTS (SELECT 1 FROM answers a WHERE a.question_id = q.id AND a.hidden = 0)
+      ORDER BY q.created_at LIMIT 10`);
+
+  const waiting = all(
+    `SELECT m.id, m.created_at, a.name AS mentee, b.name AS mentor,
+            CAST(julianday('now','localtime') - julianday(m.created_at) AS INTEGER) AS days_waiting
+       FROM mentorship_requests m
+       JOIN users a ON a.id = m.mentee_id JOIN users b ON b.id = m.mentor_id
+      WHERE m.status = 'pending' ORDER BY m.created_at LIMIT 10`);
+
+  return { kpis, trend, topMentors, byIndustry, ratings, unanswered, waiting };
+}
+
+router.get('/analytics', (req, res) => {
+  svc.refreshSessionStatuses();
+  const w = windowFor(req.query.days);
+  res.render('admin/analytics', { title: 'Reports', w, ranges: RANGES, ...analyticsData(w) });
+});
+
+// Same numbers as the page, as a file. Admins export these for the nonprofit's
+// board; building it from the same function is what keeps the two in step.
+router.get('/analytics.csv', (req, res) => {
+  const w = windowFor(req.query.days);
+  const d = analyticsData(w);
+  const which = ['summary', 'mentors', 'fields', 'trend'].includes(req.query.report) ? req.query.report : 'summary';
+
+  // Guard against CSV injection: a leading =, +, - or @ makes a spreadsheet
+  // treat the cell as a formula.
+  const cell = (v) => {
+    const s = v === null || v === undefined ? '' : String(v);
+    const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+    return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const toCsv = (rows) => rows.map((r) => r.map(cell).join(',')).join('\r\n');
+
+  const sets = {
+    summary: [['Metric', 'Value'],
+      ['Range', w.label], ['From', w.from], ['To', w.to],
+      ['New members', d.kpis.newMembers], ['New mentorships', d.kpis.newMentorships],
+      ['Sessions held', d.kpis.sessionsHeld], ['Hours mentored', d.kpis.hoursMentored],
+      ['Questions asked', d.kpis.questionsAsked], ['Answer rate (%)', d.kpis.answerRate],
+      ['Reviews left', d.kpis.reviewsLeft], ['Average rating', d.kpis.avgRating],
+      ['Reports opened', d.kpis.reportsOpened], ['Reports resolved', d.kpis.reportsResolved]],
+    mentors: [['Mentor', 'Field', 'Sessions in range', 'Average rating', 'Reviews'],
+      ...d.topMentors.map((m) => [m.name, m.industry, m.sessions, m.rating, m.reviews])],
+    fields: [['Field', 'Mentors', 'Students', 'Total'],
+      ...d.byIndustry.map((b) => [b.industry, b.mentors, b.students, b.total])],
+    trend: [['Week ending', 'From', 'Sessions', 'Signups'],
+      ...d.trend.map((t) => [t.to, t.from, t.sessions, t.signups])],
+  };
+
+  audit(req, 'Exported report', `${which} (${w.label})`);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="mentorshipmatch-${which}-${w.to}.csv"`);
+  res.send('\ufeff' + toCsv(sets[which]));
+});
+
 module.exports = router;

@@ -458,3 +458,43 @@ test('recommendations: a well-matched mentor scores near the top of the scale', 
     `SELECT mentor_id FROM mentorship_requests WHERE mentee_id = ? AND status = 'accepted'`, aiden);
   if (connected) assert.ok(!recs.some((r) => r.id === connected.mentor_id));
 });
+
+test('admin reports: figures change with the range and export as CSV', async () => {
+  const admin = client();
+  await admin.login(demo('admin'));
+
+  // The page renders for every range and names the window it covers.
+  for (const days of [7, 30, 90, 0]) {
+    const r = await admin.get(`/admin/analytics?days=${days}`);
+    assert.equal(r.status, 200, `range ${days} should render`);
+    assert.match(r.text, /Every figure is calculated from the database/);
+  }
+
+  // An all-time report must count at least as much as a 7-day one. This is the
+  // check that would catch a date filter that silently does nothing.
+  const week = await admin.get('/admin/analytics?days=7');
+  const all = await admin.get('/admin/analytics?days=0');
+  const members = (t) => Number(t.match(/<span class="stat-num">(\d+)<\/span><span>New members/)[1]);
+  assert.ok(members(all.text) >= members(week.text));
+  assert.ok(members(all.text) > 0, 'all-time should report the seeded members');
+
+  // A bad range falls back rather than erroring.
+  assert.equal((await admin.get('/admin/analytics?days=999')).status, 200);
+  assert.equal((await admin.get('/admin/analytics?days=abc')).status, 200);
+
+  // CSV export: right headers, right shape, and the export is audited.
+  const csv = await admin.get('/admin/analytics.csv?report=summary&days=30');
+  assert.equal(csv.status, 200);
+  assert.match(csv.text, /Metric,Value/);
+  assert.match(csv.text, /New members,\d+/);
+  const mentorsCsv = await admin.get('/admin/analytics.csv?report=mentors&days=30');
+  assert.match(mentorsCsv.text, /Mentor,Field,Sessions in range,Average rating,Reviews/);
+
+  assert.match((await admin.get('/admin/audit')).text, /Exported report/);
+
+  // Students and mentors cannot read the reports.
+  const student = client();
+  await student.login(demo('aiden'));
+  assert.equal((await student.get('/admin/analytics')).status, 403);
+  assert.equal((await student.get('/admin/analytics.csv')).status, 403);
+});

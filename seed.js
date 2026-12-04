@@ -43,17 +43,26 @@ function seed() {
   const pw = hashPassword(DEMO_PASSWORD);
 
   transaction(() => {
-    const addUser = (name, email, role) =>
-      Number(run('INSERT INTO users (name, email, password_hash, role, last_login) VALUES (?, ?, ?, ?, ?)',
-        name, email, pw, role, dayOffset(-1, '18:30')).lastInsertRowid);
+    // Signups are spread backwards over the past few months rather than all
+    // landing at the moment the database is created. Otherwise the admin
+    // reports show every member joining today while their mentorships and
+    // sessions are dated weeks earlier, which reads as broken data. Mentors
+    // join before the students they go on to mentor.
+    const addUser = (name, email, role, daysAgo) =>
+      Number(run(
+        'INSERT INTO users (name, email, password_hash, role, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?)',
+        name, email, pw, role, dayOffset(-daysAgo, '19:05'), dayOffset(-1, '18:30')).lastInsertRowid);
+    // Evenly spaced across a window, oldest first.
+    const spread = (i, total, oldest, newest) =>
+      Math.round(oldest - ((oldest - newest) * i) / Math.max(1, total - 1));
 
-    const adminId = addUser('Site Administrator', 'admin@demo.mentorshipmatch.org', 'admin');
+    const adminId = addUser('Site Administrator', 'admin@demo.mentorshipmatch.org', 'admin', 180);
     run(`INSERT INTO profiles (user_id, headline, bio, job_title, company) VALUES (?, ?, ?, ?, ?)`,
       adminId, 'Platform moderator', 'I keep MentorshipMatch safe and welcoming.', 'Program Coordinator', 'MentorshipMatch Nonprofit');
 
     const M = {};
-    for (const m of mentors) {
-      const id = addUser(m.name, m.email, 'mentor');
+    mentors.forEach((m, i) => {
+      const id = addUser(m.name, m.email, 'mentor', spread(i, mentors.length, 165, 38));
       M[m.name.split(' ')[0]] = id;
       run(`INSERT INTO profiles (user_id, headline, bio, education_level, school, industry, job_title, company,
              years_experience, interests, location, max_mentees, avatar_color)
@@ -63,16 +72,16 @@ function seed() {
       run(`INSERT INTO availability (mentor_id, weekday, start_time, end_time) VALUES (?, 2, '17:00', '20:00')`, id);
       run(`INSERT INTO availability (mentor_id, weekday, start_time, end_time) VALUES (?, 4, '17:00', '20:00')`, id);
       run(`INSERT INTO availability (mentor_id, weekday, start_time, end_time) VALUES (?, 6, '10:00', '14:00')`, id);
-    }
+    });
 
     const S = {};
-    for (const s of mentees) {
-      const id = addUser(s.name, s.email, 'mentee');
+    mentees.forEach((s, i) => {
+      const id = addUser(s.name, s.email, 'mentee', spread(i, mentees.length, 70, 4));
       S[s.name.split(' ')[0]] = id;
       run(`INSERT INTO profiles (user_id, headline, bio, education_level, school, industry, interests, career_goals, avatar_color)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id, `${s.level} student interested in ${s.industry}`, s.goals, s.level, s.school, s.industry, s.interests, s.goals, s.color);
-    }
+    });
 
     // Mentorship connections
     const req = (mentee, mentor, status, msg) => run(

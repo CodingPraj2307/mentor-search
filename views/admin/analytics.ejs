@@ -1,0 +1,148 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <div class="page-head">
+    <div>
+      <h1>Reports</h1>
+      <p class="muted">
+        Every figure is calculated from the database when this page loads, for
+        <strong><%= fmtDate(w.from) %></strong> to <strong><%= fmtDate(w.to) %></strong>.
+      </p>
+    </div>
+  </div>
+
+  <div class="rep-toolbar">
+    <div class="chip-row" role="group" aria-label="Choose a date range">
+      <% Object.entries(ranges).forEach(([days, label]) => { %>
+        <a class="chip <%= String(w.days) === days ? 'on' : '' %>" href="/admin/analytics?days=<%= days %>"><%= label %></a>
+      <% }) %>
+    </div>
+    <div class="chip-row">
+      <a class="btn btn-sm btn-ghost" href="/admin/analytics.csv?report=summary&days=<%= w.days %>"><%- icon('doc', 15) %> Summary CSV</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/analytics.csv?report=mentors&days=<%= w.days %>"><%- icon('doc', 15) %> Mentors CSV</a>
+    </div>
+  </div>
+
+  <div class="stat-cards">
+    <div class="card stat"><span class="stat-num"><%= kpis.newMembers %></span><span>New members</span></div>
+    <div class="card stat"><span class="stat-num"><%= kpis.sessionsHeld %></span><span>Sessions held</span></div>
+    <div class="card stat"><span class="stat-num"><%= kpis.hoursMentored %></span><span>Hours mentored</span></div>
+    <div class="card stat"><span class="stat-num"><%= kpis.answerRate === null ? '—' : kpis.answerRate + '%' %></span><span><%= kpis.questionsAsked %> question<%= kpis.questionsAsked === 1 ? '' : 's' %> answered</span></div>
+    <div class="card stat"><span class="stat-num"><%= kpis.avgRating || '—' %><%= kpis.avgRating ? '★' : '' %></span><span><%= kpis.reviewsLeft %> review<%= kpis.reviewsLeft === 1 ? '' : 's' %> left</span></div>
+    <div class="card stat <%= kpis.reportsOpened > kpis.reportsResolved ? 'stat-alert' : '' %>"><span class="stat-num"><%= kpis.reportsOpened %></span><span><%= kpis.reportsResolved %> of <%= kpis.reportsOpened %> reports resolved</span></div>
+    <div class="card stat"><span class="stat-num"><%= kpis.newMentorships %></span><span>Mentorships accepted</span></div>
+  </div>
+
+  <div class="dash-grid">
+    <section class="card">
+      <div class="card-head"><h2>Sessions and signups by week</h2></div>
+      <% const maxT = Math.max(1, ...trend.map(t => Math.max(t.sessions, t.signups))); %>
+      <div class="bar-chart" role="img"
+           aria-label="Sessions and signups per week. <%= trend.map(t => `Week ending ${t.to}: ${t.sessions} sessions, ${t.signups} signups`).join('. ') %>">
+        <% trend.forEach(t => { %>
+          <div class="bar-col">
+            <span class="bar-val"><%= t.sessions %></span>
+            <div class="bar-pair">
+              <div class="bar" style="height:<%= Math.round(t.sessions / maxT * 100) %>%" title="<%= t.sessions %> sessions"></div>
+              <div class="bar bar-alt" style="height:<%= Math.round(t.signups / maxT * 100) %>%" title="<%= t.signups %> signups"></div>
+            </div>
+            <span class="bar-label"><%= t.label %></span>
+          </div>
+        <% }) %>
+      </div>
+      <p class="legend"><span class="key key-a"></span> Sessions <span class="key key-b"></span> New members</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Ratings given</h2></div>
+      <% if (!ratings.length) { %>
+        <p class="empty">No reviews in this range.</p>
+      <% } else { %>
+        <% const maxR = Math.max(1, ...ratings.map(r => r.n)); %>
+        <ul class="hbar-list">
+          <% [5,4,3,2,1].forEach(star => { const row = ratings.find(r => r.rating === star) || { n: 0 }; %>
+            <li><span><%= '★'.repeat(star) %></span><div class="hbar"><span style="width:<%= Math.round(row.n / maxR * 100) %>%"></span></div><strong><%= row.n %></strong></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Mentors by sessions held</h2>
+      <a class="small" href="/admin/analytics.csv?report=mentors&days=<%= w.days %>">Export CSV</a>
+    </div>
+    <table class="table">
+      <thead><tr><th>Mentor</th><th>Field</th><th>Sessions</th><th>Rating</th><th>Reviews</th></tr></thead>
+      <tbody>
+        <% topMentors.forEach(m => { %>
+          <tr>
+            <td><a href="/users/<%= m.id %>"><%= m.name %></a></td>
+            <td><%= m.industry %></td>
+            <td><%= m.sessions %></td>
+            <td><%= m.rating || '—' %></td>
+            <td><%= m.reviews %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <p class="hint">Sessions counted inside the selected range; rating is the mentor's lifetime average.</p>
+  </section>
+
+  <div class="dash-grid">
+    <section class="card">
+      <div class="card-head"><h2>Questions still unanswered</h2></div>
+      <% if (!unanswered.length) { %>
+        <p class="empty">Every public question has an answer.</p>
+      <% } else { %>
+        <ul class="list">
+          <% unanswered.forEach(q => { %>
+            <li class="list-item"><div class="grow">
+              <a href="/questions/<%= q.id %>"><%= q.title %></a><br>
+              <span class="small muted"><%= q.industry %> · asked by <%= q.name %> · <%= fmtDate(q.created_at.slice(0,10)) %></span>
+            </div></li>
+          <% }) %>
+        </ul>
+        <p class="hint">Oldest first. These are the students the platform is currently failing.</p>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Requests waiting on a mentor</h2></div>
+      <% if (!waiting.length) { %>
+        <p class="empty">No pending requests.</p>
+      <% } else { %>
+        <ul class="list">
+          <% waiting.forEach(r => { %>
+            <li class="list-item"><div class="grow">
+              <strong><%= r.mentee %></strong> → <%= r.mentor %><br>
+              <span class="small muted">waiting <%= r.days_waiting %> day<%= r.days_waiting === 1 ? '' : 's' %></span>
+            </div></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Members by field</h2>
+      <a class="small" href="/admin/analytics.csv?report=fields&days=<%= w.days %>">Export CSV</a>
+    </div>
+    <table class="table">
+      <thead><tr><th>Field</th><th>Mentors</th><th>Students</th><th>Ratio</th></tr></thead>
+      <tbody>
+        <% byIndustry.forEach(b => { %>
+          <tr>
+            <td><%= b.industry %></td>
+            <td><%= b.mentors %></td>
+            <td><%= b.students %></td>
+            <td><%= b.mentors ? (Math.round(b.students / b.mentors * 10) / 10) + ' students per mentor' : 'no mentors yet' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <p class="hint">Fields with the most students per mentor are where recruiting should go next; fields with no students yet are where outreach should.</p>
+  </section>
+</section>
+<%- include('../partials/footer') %>

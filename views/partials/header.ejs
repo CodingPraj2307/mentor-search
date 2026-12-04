@@ -18,7 +18,7 @@
 <% if (appShell) { const role = currentUser.role;
   const on = (p, exact) => exact ? path === p : path.startsWith(p);
   const nav = role === 'admin' ? [
-    ['grid', 'Overview', '/admin', true], ['people', 'Users', '/admin/users'], ['flag', 'Reports', '/admin/reports'],
+    ['grid', 'Overview', '/admin', true], ['medal', 'Reports', '/admin/analytics'], ['people', 'Users', '/admin/users'], ['flag', 'Moderation', '/admin/reports'],
     ['calendar', 'Sessions & Reviews', '/admin/sessions'], ['mail', 'Emails', '/admin/emails'], ['list', 'Audit Log', '/admin/audit'],
     ['search', 'Browse Mentors', '/mentors'], ['chat', 'Community', '/forums'], ['doc', 'Questions', '/questions'] ]
   : role === 'mentor' ? [
