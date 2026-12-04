@@ -228,12 +228,12 @@ JSON in one column. Storing one row per window instead means the booking validat
 the database a direct question — is there a window on this weekday that contains this
 time? — rather than parsing text in application code.
 
-**Interests are a comma-separated string.** This is the one intentional denormalisation.
+**Interests are a comma-separated string.** This is the one intentional denormalization.
 Tags are only ever read as a set for matching and display, never joined or aggregated, so
 a `tags` table plus a join table would add two tables and a join to every mentor card for
 no gain. `lib/services.js` splits and trims them in one helper.
 
-## Normalisation
+## Normalization
 
 The schema is in third normal form apart from the tagging exception noted above.
 

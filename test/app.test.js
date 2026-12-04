@@ -282,7 +282,7 @@ test('questions: ask, answer, accept, and keep private ones private', async () =
   assert.equal(r.status, 400);
   assert.match(r.text, /at least 10 characters/);
 
-  // The author sees both; the private one is labelled.
+  // The author sees both; the private one is labeled.
   const list = await aiden.get('/questions');
   assert.match(list.text, /Which internships are worth applying/);
   assert.match(list.text, /changing my major/);

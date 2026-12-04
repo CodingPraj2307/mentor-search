@@ -84,7 +84,7 @@ user can edit. Client-side checks exist as well, but only to give faster feedbac
 |---|---|---|---|
 | Routing | `routes/` | Read the request, check permission, choose a view | No SQL beyond simple reads; no business rules |
 | Services | `lib/` | Matching, moderation, scheduling rules, badges, notifications | Pure functions where possible, so they can be tested directly |
-| Data | `db.js` | Schema, prepared statements, transactions | Every query is parameterised; no string-built SQL |
+| Data | `db.js` | Schema, prepared statements, transactions | Every query is parameterized; no string-built SQL |
 | Views | `views/` | Presentation only | No database access inside a template |
 
 ## Design patterns used
@@ -121,7 +121,7 @@ rubric asks for under Logical Design and Code Structures.
 | Session hijacking | Session ID regenerated on login; `httpOnly`, `sameSite=lax`, `secure` in production |
 | Cross-site request forgery | Per-session token required on every state-changing POST |
 | Brute force | Five failed logins locks an account for ten minutes |
-| Injection | Parameterised prepared statements everywhere; EJS escapes output by default |
+| Injection | Parameterized prepared statements everywhere; EJS escapes output by default |
 | Clickjacking and XSS | `X-Frame-Options: DENY` and a Content-Security-Policy that blocks inline script |
 | Privilege escalation | Role checked server-side on every protected route, never in the template |
 | Abuse between users | Automatic moderation plus one-click reporting, with an admin audit log |

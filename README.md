@@ -57,7 +57,7 @@ On the login page you can click any demo email to fill in the form.
 - **Email notifications**: every in-app notification is also written to an email outbox for users who opted in (users can turn this off in settings). Admins can read the outbox at `/admin/emails`. A production deployment would connect an SMTP provider to deliver these.
 
 ### Career questions and search
-- **Career questions (Q&A)**: students ask, members answer, and the asker marks the one answer that helped. Mentor answers are labelled. Everything goes through the same auto-moderation as the forums.
+- **Career questions (Q&A)**: students ask, members answer, and the asker marks the one answer that helped. Mentor answers are labeled. Everything goes through the same auto-moderation as the forums.
 - **Public or private questions**: each question is public to members, or private to the asker and the mentors they are connected to. The rule lives in one place (`lib/services.js`) and is applied by the list, the page and search alike, so a private question cannot leak. Someone who may not read one gets a 404 rather than a page confirming it exists.
 - **Site-wide search** (`/search`): mentors, questions and forum posts together, filterable by type. LIKE wildcards in the query are escaped, and question results are filtered in SQL by the same visibility rule.
 
@@ -108,7 +108,7 @@ test/app.test.js     End-to-end tests
 | Document | What it covers |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | System diagram, how a request travels through the layers, design patterns used, the security model |
-| [docs/database.md](docs/database.md) | Conceptual model (entity-relationship diagram), why the schema is shaped this way, normalisation, keys, indexes |
+| [docs/database.md](docs/database.md) | Conceptual model (entity-relationship diagram), why the schema is shaped this way, normalization, keys, indexes |
 | [docs/deployment.md](docs/deployment.md) | Hosting on Render's free plan, the two limits that come with it, and what to switch to if a persistent database is needed |
 
 ## Accessibility
