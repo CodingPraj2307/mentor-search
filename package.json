@@ -1,7 +1,7 @@
 {
   "name": "mentorshipmatch",
   "version": "1.0.0",
-  "description": "MentorshipMatch — Student-to-Professional Mentorship Platform (FBLA/TSA Virtual Web Application)",
+  "description": "MentorshipMatch - Student-to-Professional Mentorship Platform (Business Professionals of America, V04 Virtual Web Application Team)",
   "main": "server.js",
   "private": true,
   "scripts": {
@@ -11,7 +11,7 @@
     "test": "node --test test/*.test.js"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=24"
   },
   "license": "MIT",
   "dependencies": {

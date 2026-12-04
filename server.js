@@ -12,9 +12,22 @@ const { loadUser, csrf } = require('./lib/security');
 if (seed()) console.log('First run: demo data created.');
 
 const app = express();
+const PRODUCTION = process.env.NODE_ENV === 'production';
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.disable('x-powered-by');
+// Hosted behind Railway's HTTPS edge proxy, so Express must read X-Forwarded-*
+// to know the request was secure. Without this, secure cookies are never sent.
+if (PRODUCTION) app.set('trust proxy', 1);
+
+// A missing SESSION_SECRET in production would silently log every user out on
+// each deploy, because the signing key would change. Fail loudly instead.
+if (PRODUCTION && !process.env.SESSION_SECRET) {
+  throw new Error('SESSION_SECRET must be set in production. Generate one with: openssl rand -hex 32');
+}
+
+// Health check for the host's uptime probe (see railway.json).
+app.get('/healthz', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()) }));
 
 // Security headers
 app.use((req, res, next) => {
@@ -36,7 +49,7 @@ app.use(session({
   name: 'mm.sid',
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 24 * 7 },
+  cookie: { httpOnly: true, sameSite: 'lax', secure: PRODUCTION, maxAge: 1000 * 60 * 60 * 24 * 7 },
 }));
 // Flash messages + per-request view defaults (set first so error pages always render)
 app.use((req, res, next) => {
@@ -80,9 +93,9 @@ app.locals.industryMeta = require('./lib/services').industryMeta;
 app.locals.INDUSTRY_LIST = require('./lib/services').INDUSTRIES;
 app.locals.tagList = (s) => String(s || '').split(',').map(t => t.trim()).filter(Boolean);
 // Licensed stock photos (credits: lib/photo-credits.json, shown on /guidelines#sources).
-const STOCK = new Set(require('fs').readdirSync(path.join(__dirname, 'public/img/stock')).filter(f => f.endsWith('.jpg')).map(f => f.slice(0, -4)));
+const STOCK = new Set(require('fs').readdirSync(path.join(__dirname, 'public/img/stock')).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)));
 app.locals.icon = require('./lib/icons').icon;
-app.locals.photoFor = (slug) => (STOCK.has(slug) ? `/img/stock/${slug}.jpg` : null);
+app.locals.photoFor = (slug) => (STOCK.has(slug) ? `/img/stock/${slug}.webp` : null);
 app.locals.PHOTO_CREDITS = (() => { try { return require('./lib/photo-credits.json'); } catch (e) { return {}; } })();
 
 app.use(require('./routes/assistant'));
