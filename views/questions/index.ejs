@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+<section class="container pad-lg">
+  <%- include('../partials/page-hero', {
+    layout: 'center', eyebrow: 'Career questions',
+    pre: 'Ask anything. Get a ', em: 'real', post: ' answer.',
+    sub: 'Questions answered by professionals who do the job. Keep one private and only your mentors will see it.'
+  }) %>
+
+  <div class="q-toolbar">
+    <div class="chip-row" role="group" aria-label="Filter questions">
+      <a class="chip <%= !filter ? 'on' : '' %>" href="/questions<%= industry ? '?industry=' + encodeURIComponent(industry) : '' %>">All</a>
+      <a class="chip <%= filter === 'unanswered' ? 'on' : '' %>" href="/questions?filter=unanswered<%= industry ? '&industry=' + encodeURIComponent(industry) : '' %>">Unanswered</a>
+      <% if (currentUser.role === 'mentee') { %>
+        <a class="chip <%= filter === 'mine' ? 'on' : '' %>" href="/questions?filter=mine">My questions</a>
+      <% } %>
+    </div>
+    <% if (currentUser.role === 'mentee') { %>
+      <a class="btn btn-green" href="/questions/ask"><%- icon('plus', 16) %> Ask a question</a>
+    <% } %>
+  </div>
+
+  <% if (industry) { %>
+    <p class="small muted">Filtered to <strong><%= industry %></strong>. <a class="link" href="/questions">Clear</a></p>
+  <% } %>
+
+  <% if (!questions.length) { %>
+    <p class="empty">
+      <% if (filter === 'mine') { %>You have not asked anything yet.
+      <% } else if (filter === 'unanswered') { %>Every question has an answer right now.
+      <% } else { %>No questions yet.<% } %>
+      <% if (currentUser.role === 'mentee') { %> <a class="link" href="/questions/ask">Ask the first one</a>.<% } %>
+    </p>
+  <% } else { %>
+    <ul class="q-list">
+      <% questions.forEach(q => { %>
+        <li class="q-item <%= q.solved ? 'is-solved' : '' %>">
+          <div class="q-count" aria-hidden="true">
+            <strong><%= q.answer_count %></strong>
+            <span><%= q.answer_count === 1 ? 'answer' : 'answers' %></span>
+          </div>
+          <div class="grow">
+            <h2 class="q-title"><a href="/questions/<%= q.id %>"><%= q.title %></a></h2>
+            <p class="q-snippet"><%= q.body.length > 180 ? q.body.slice(0, 180) + '…' : q.body %></p>
+            <p class="q-meta small muted">
+              <span class="tag"><%= q.industry %></span>
+              <% if (q.solved) { %><span class="q-badge-solved"><%- icon('check', 13) %> Answered</span><% } %>
+              <% if (q.visibility === 'private') { %><span class="q-badge-private"><%- icon('lock', 13) %> Private</span><% } %>
+              asked by <%= q.name %> · <%= fmtDate(q.created_at.slice(0, 10)) %>
+            </p>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

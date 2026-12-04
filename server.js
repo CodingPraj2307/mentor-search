@@ -105,6 +105,8 @@ app.use(require('./routes/main'));
 app.use(require('./routes/mentorship'));
 app.use(require('./routes/sessions'));
 app.use(require('./routes/community'));
+app.use(require('./routes/questions'));
+app.use(require('./routes/search'));
 app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: 'We could not find that page.' }));

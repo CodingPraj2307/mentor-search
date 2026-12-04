@@ -1,6 +1,6 @@
 # Database design
 
-The schema is defined in one place, `db.js`, which creates it on first run. There are 17
+The schema is defined in one place, `db.js`, which creates it on first run. There are 19
 tables. Foreign keys are enforced (`PRAGMA foreign_keys = ON`) and the database runs in
 write-ahead logging mode so reads are not blocked by writes.
 
@@ -27,6 +27,10 @@ erDiagram
     users ||--o{ audit_log : "admin performs"
     users ||--o{ saved_mentors : "mentee bookmarks"
     users ||--o{ saved_mentors : "mentor is bookmarked"
+
+    users ||--o{ questions : asks
+    users ||--o{ answers : writes
+    questions ||--o{ answers : receives
 
     sessions ||--o{ session_messages : contains
     sessions ||--o{ reviews : "is rated in"
@@ -170,6 +174,23 @@ erDiagram
         INTEGER mentee_id PK,FK
         INTEGER mentor_id PK,FK
     }
+    questions {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT title
+        TEXT body
+        TEXT industry
+        TEXT visibility "public | private"
+        INTEGER hidden
+    }
+    answers {
+        INTEGER id PK
+        INTEGER question_id FK
+        INTEGER user_id FK
+        TEXT body
+        INTEGER is_accepted "at most one per question"
+        INTEGER hidden
+    }
     web_sessions {
         TEXT sid PK
         TEXT data
@@ -227,6 +248,7 @@ The schema is in third normal form apart from the tagging exception noted above.
 | `UNIQUE (session_id, reviewer_id)` | `reviews` | One review per person per session |
 | `UNIQUE` | `forum_groups.industry` | One forum per industry |
 | Composite primary key | `saved_mentors` | A mentor can be bookmarked once per student |
+| Partial `UNIQUE` index | `answers(question_id) WHERE is_accepted = 1` | A question can have at most one accepted answer |
 | `CHECK` | role, status, format, rating, weekday | Invalid values are rejected by the database, not just the form |
 | `ON DELETE CASCADE` | most child rows | Deleting an account removes its sessions, messages and posts |
 | `ON DELETE SET NULL` | `reports.reporter_id`, `audit_log.admin_id` | Moderation history survives the deletion of the account that caused it |
@@ -242,6 +264,8 @@ Added for the queries that run on every page rather than speculatively:
 | `idx_requests_pair (mentee_id, mentor_id)` | Checking whether a pair is already connected |
 | `idx_notifications_user (user_id, is_read)` | The unread badge in the header, read on every page |
 | `idx_reports_status (status)` | The moderation queue |
+| `idx_questions_feed (visibility, hidden, created_at)` | The question list, which filters on visibility before sorting |
+| `idx_answers_question (question_id, hidden)` | Counting and listing the answers on a question |
 
 ## Transactions
 
@@ -249,6 +273,22 @@ Added for the queries that run on every page rather than speculatively:
 error. It is used wherever one user action writes several rows — booking a session and its
 notification, accepting a request, resolving a report — so a failure halfway through
 cannot leave the data inconsistent.
+
+## Content visibility
+
+Every question is `public` or `private`. A private one is readable only by its
+author, by the mentors that author is connected to, and by admins. The rule is written
+once, in `lib/services.js`:
+
+- `canSeeQuestion(viewer, question)` guards a single question.
+- `visibleQuestionsClause(viewer)` returns the matching SQL fragment and its parameters,
+  so list pages and site-wide search filter in the database rather than fetching rows and
+  hiding them afterwards.
+
+A viewer who may not read a question gets a 404, not a "forbidden" page, so the response
+does not confirm that the question exists. Students may also set `profiles.visibility` to
+`connections`, which hides their profile from members they are not working with; mentors
+stay listed so that they remain findable.
 
 ## Schema changes
 

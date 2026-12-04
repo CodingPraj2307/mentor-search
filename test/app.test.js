@@ -238,3 +238,105 @@ test('admin: dashboard, reports, suspend user, role change, audit log', async ()
   await a.post(`/admin/users/${noahId}/delete`, { confirm_email: 'wrong' });
   assert.match((await a.get('/admin/users?q=noah')).text, /Noah Patel/);
 });
+
+// Career questions, and the rule that decides who may read one. These are the
+// checks that matter most: a private question must not leak through the list,
+// through a direct URL, or through site-wide search.
+test('questions: ask, answer, accept, and keep private ones private', async () => {
+  const aiden = client();
+  await aiden.login(demo('aiden'));
+  await aiden.get('/questions/ask');   // loads the form, which carries a fresh CSRF token
+
+  // Ask one public and one private question.
+  let r = await aiden.post('/questions', {
+    title: 'Which internships are worth applying to as a sophomore?',
+    body: 'I keep seeing postings that want three years of experience for an internship.',
+    industry: 'Technology', visibility: 'public',
+  });
+  assert.equal(r.status, 302);
+  const publicId = r.location.split('/').pop();
+
+  r = await aiden.post('/questions', {
+    title: 'How do I tell my parents I am changing my major?',
+    body: 'They are expecting me to go pre-med and I want to study design instead.',
+    industry: 'Arts & Design', visibility: 'private',
+  });
+  const privateId = r.location.split('/').pop();
+
+  // Validation rejects a too-short question.
+  r = await aiden.post('/questions', { title: 'help', body: 'short', industry: 'Technology', visibility: 'public' });
+  assert.equal(r.status, 400);
+  assert.match(r.text, /at least 10 characters/);
+
+  // The author sees both; the private one is labelled.
+  const list = await aiden.get('/questions');
+  assert.match(list.text, /Which internships are worth applying/);
+  assert.match(list.text, /changing my major/);
+
+  // A different student sees only the public one, and a direct hit is a 404
+  // rather than a "forbidden" page that would confirm the question exists.
+  const maya = client();
+  await maya.login(demo('maya'));
+  const mayaList = await maya.get('/questions');
+  assert.match(mayaList.text, /Which internships are worth applying/);
+  assert.doesNotMatch(mayaList.text, /changing my major/);
+  assert.equal((await maya.get(`/questions/${privateId}`)).status, 404);
+  // The search page echoes the query back in its heading, so check the result
+  // count and the absence of a link to the question rather than the raw text.
+  const mayaSearch = await maya.get('/search?q=changing+my+major');
+  assert.match(mayaSearch.text, /0 results for/);
+  assert.doesNotMatch(mayaSearch.text, new RegExp(`href="/questions/${privateId}"`));
+
+  // A mentor who is not connected to Aiden also cannot see it.
+  const james = client();
+  await james.login(demo('james'));
+  assert.equal((await james.get(`/questions/${privateId}`)).status, 404);
+
+  // Aiden's own mentor can, and can answer it.
+  const priya = client();
+  await priya.login(demo('priya'));
+  assert.equal((await priya.get(`/questions/${privateId}`)).status, 200);
+  r = await priya.post(`/questions/${privateId}/answers`, {
+    body: 'Lead with what you want to build, not with what you are leaving behind.',
+  });
+  assert.equal(r.status, 302);
+
+  // Only the asker may accept an answer, and only one answer can hold the mark.
+  const shown = await aiden.get(`/questions/${privateId}`);
+  const answerId = shown.text.match(/id="answer-(\d+)"/)[1];
+  assert.equal((await priya.post(`/questions/${privateId}/accept/${answerId}`)).status, 302);
+  assert.doesNotMatch((await aiden.get(`/questions/${privateId}`)).text, /the answer that helped/);
+  await aiden.post(`/questions/${privateId}/accept/${answerId}`);
+  assert.match((await aiden.get(`/questions/${privateId}`)).text, /the answer that helped/);
+
+  // Switching a question to private hides it from everyone else immediately.
+  await aiden.post(`/questions/${publicId}/visibility`, { visibility: 'private' });
+  assert.doesNotMatch((await maya.get('/questions')).text, /Which internships are worth applying/);
+  assert.equal((await maya.get(`/questions/${publicId}`)).status, 404);
+});
+
+test('search covers mentors, questions and forums, and respects visibility', async () => {
+  const aiden = client();
+  await aiden.login(demo('aiden'));
+
+  // An empty query is a valid page, not an error.
+  assert.equal((await aiden.get('/search')).status, 200);
+
+  // Mentors are findable by name, field and job title.
+  const byName = await aiden.get('/search?q=Priya');
+  assert.match(byName.text, /Priya Raman/);
+  assert.match((await aiden.get('/search?q=Healthcare')).text, /result/);
+
+  // A query that matches nothing says so rather than erroring.
+  assert.match((await aiden.get('/search?q=zzzznotathing')).text, /Nothing matched/);
+
+  // LIKE wildcards in the query are escaped, so "%" does not match everything.
+  const wild = await aiden.get('/search?q=%25');
+  assert.equal(wild.status, 200);
+  assert.match(wild.text, /Nothing matched/);
+
+  // Signed-out visitors are sent to the login page.
+  const anon = client();
+  const out = await anon.get('/search?q=Priya');
+  assert.equal(out.status, 302);
+});

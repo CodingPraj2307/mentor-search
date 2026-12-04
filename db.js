@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS resume_reviews (
 CREATE TABLE IF NOT EXISTS reports (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   reporter_id  INTEGER REFERENCES users(id) ON DELETE SET NULL,  -- NULL = automatic system flag
-  target_type  TEXT NOT NULL CHECK (target_type IN ('user','review','forum_post','forum_reply','message')),
+  target_type  TEXT NOT NULL CHECK (target_type IN ('user','review','forum_post','forum_reply','message','question','answer')),
   target_id    INTEGER NOT NULL,
   reason       TEXT NOT NULL,
   details      TEXT DEFAULT '',
@@ -189,6 +189,39 @@ CREATE TABLE IF NOT EXISTS saved_mentors (
   PRIMARY KEY (mentee_id, mentor_id)
 );
 
+-- Career questions: a student asks, mentors answer, the asker marks one answer
+-- as the one that helped. Each question is either public (any member may read
+-- and answer it) or private (only the asker, the mentors they are connected to,
+-- and admins). lib/services.js owns that rule; see canSeeQuestion.
+CREATE TABLE IF NOT EXISTS questions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  industry   TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public' CHECK (visibility IN ('public','private')),
+  hidden     INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS answers (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body        TEXT NOT NULL,
+  is_accepted INTEGER NOT NULL DEFAULT 0,
+  hidden      INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- A question can have at most one accepted answer. A partial unique index says
+-- so in the schema itself, rather than trusting every code path to check first.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_answers_one_accepted
+  ON answers(question_id) WHERE is_accepted = 1;
+
+CREATE INDEX IF NOT EXISTS idx_questions_feed ON questions(visibility, hidden, created_at);
+CREATE INDEX IF NOT EXISTS idx_answers_question ON answers(question_id, hidden);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_mentor ON sessions(mentor_id, scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_mentee ON sessions(mentee_id, scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_requests_pair ON mentorship_requests(mentee_id, mentor_id);
@@ -196,9 +229,47 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_r
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status);
 `);
 
-// Lightweight migration: onboarding flag (added after first release).
+// Lightweight migrations: columns added after a release. Each one is guarded so
+// starting against an existing database is safe.
 if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'onboarded'").get()) {
   db.exec('ALTER TABLE users ADD COLUMN onboarded INTEGER NOT NULL DEFAULT 0');
+}
+// Students can hide their profile from other students; mentors stay listed so
+// they remain findable. 'public' = any signed-in member, 'connections' = only
+// the people they are actually working with (plus admins).
+if (!db.prepare("SELECT 1 FROM pragma_table_info('profiles') WHERE name = 'visibility'").get()) {
+  db.exec("ALTER TABLE profiles ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public'");
+}
+// Questions and answers became reportable after the first release. SQLite cannot
+// alter a CHECK constraint in place, so the table is rebuilt: copy the rows into
+// a table with the wider constraint, then swap the names. Foreign keys are off
+// for the swap so the drop does not cascade, and it runs in one transaction.
+const reportsSql = (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reports'").get() || {}).sql || '';
+if (reportsSql && !reportsSql.includes("'question'")) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec(`
+    BEGIN;
+    CREATE TABLE reports_rebuild (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      reporter_id  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      target_type  TEXT NOT NULL CHECK (target_type IN ('user','review','forum_post','forum_reply','message','question','answer')),
+      target_id    INTEGER NOT NULL,
+      reason       TEXT NOT NULL,
+      details      TEXT DEFAULT '',
+      status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dismissed')),
+      admin_notes  TEXT,
+      resolved_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at   TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      resolved_at  TEXT
+    );
+    INSERT INTO reports_rebuild SELECT id, reporter_id, target_type, target_id, reason,
+      details, status, admin_notes, resolved_by, created_at, resolved_at FROM reports;
+    DROP TABLE reports;
+    ALTER TABLE reports_rebuild RENAME TO reports;
+    CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status);
+    COMMIT;
+  `);
+  db.exec('PRAGMA foreign_keys = ON');
 }
 
 // Small helpers so route code stays readable.

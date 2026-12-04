@@ -1,0 +1,109 @@
+<%- include('partials/header') %>
+<section class="container pad-lg">
+  <h1 class="search-h">Search</h1>
+
+  <form class="search-bar" action="/search" method="get" role="search">
+    <label class="sr-only" for="site-q">Search mentors, questions and forums</label>
+    <%- icon('search', 20) %>
+    <input id="site-q" name="q" type="search" value="<%= q %>" autofocus
+           placeholder="Try “robotics”, “medical school”, or a mentor's name">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+
+  <% if (!q) { %>
+    <div class="search-empty">
+      <p class="lead">Search across mentors, career questions and the industry forums.</p>
+      <% if (popular.length) { %>
+        <p class="small muted">Browse a field:</p>
+        <div class="chip-row">
+          <% popular.forEach(p => { %><a class="chip" href="/search?q=<%= encodeURIComponent(p) %>"><%= p %></a><% }) %>
+        </div>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="chip-row" role="group" aria-label="Filter results by type">
+      <a class="chip <%= type === 'all' ? 'on' : '' %>" href="/search?q=<%= encodeURIComponent(q) %>">All</a>
+      <a class="chip <%= type === 'mentors' ? 'on' : '' %>" href="/search?q=<%= encodeURIComponent(q) %>&type=mentors">Mentors</a>
+      <a class="chip <%= type === 'questions' ? 'on' : '' %>" href="/search?q=<%= encodeURIComponent(q) %>&type=questions">Questions</a>
+      <a class="chip <%= type === 'forums' ? 'on' : '' %>" href="/search?q=<%= encodeURIComponent(q) %>&type=forums">Forums</a>
+    </div>
+
+    <p class="search-count" role="status">
+      <%= total %> result<%= total === 1 ? '' : 's' %> for “<%= q %>”<%= type === 'all' ? '' : ' in ' + type %>
+    </p>
+
+    <% if (!total) { %>
+      <div class="search-empty">
+        <p class="empty">Nothing matched that.</p>
+        <ul class="small muted">
+          <li>Check the spelling, or try a shorter word.</li>
+          <li>Search a field such as “Technology” or a job title such as “nurse”.</li>
+          <li>Private questions only appear for the people allowed to read them.</li>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (results.mentors.length) { %>
+      <section class="search-group">
+        <h2>Mentors</h2>
+        <ul class="list">
+          <% results.mentors.forEach(m => { %>
+            <li class="list-item">
+              <span class="avatar sm" style="background:<%= m.avatar_color || '#3559e0' %>"><%= initials(m.name) %></span>
+              <div class="grow">
+                <a href="/users/<%= m.id %>"><strong><%= m.name %></strong></a>
+                <% if (m.avg_rating) { %><span class="small muted"> · ★ <%= m.avg_rating %> (<%= m.review_count %>)</span><% } %>
+                <br><span class="small muted"><%= m.headline || [m.job_title, m.company].filter(Boolean).join(' at ') || m.industry %></span>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+        <% if (type === 'all' && results.mentors.length >= 6) { %>
+          <a class="link" href="/search?q=<%= encodeURIComponent(q) %>&type=mentors">All matching mentors →</a>
+        <% } %>
+      </section>
+    <% } %>
+
+    <% if (results.questions.length) { %>
+      <section class="search-group">
+        <h2>Career questions</h2>
+        <ul class="list">
+          <% results.questions.forEach(x => { %>
+            <li class="list-item">
+              <div class="grow">
+                <a href="/questions/<%= x.id %>"><strong><%= x.title %></strong></a>
+                <% if (x.solved) { %><span class="q-badge-solved"><%- icon('check', 12) %> Answered</span><% } %>
+                <% if (x.visibility === 'private') { %><span class="q-badge-private"><%- icon('lock', 12) %> Private</span><% } %>
+                <br><span class="small muted"><%= x.industry %> · <%= x.answer_count %> answer<%= x.answer_count === 1 ? '' : 's' %> · asked by <%= x.name %></span>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+        <% if (type === 'all' && results.questions.length >= 6) { %>
+          <a class="link" href="/search?q=<%= encodeURIComponent(q) %>&type=questions">All matching questions →</a>
+        <% } %>
+      </section>
+    <% } %>
+
+    <% if (results.forums.length) { %>
+      <section class="search-group">
+        <h2>Forum posts</h2>
+        <ul class="list">
+          <% results.forums.forEach(p => { %>
+            <li class="list-item">
+              <span class="forum-mini" aria-hidden="true"><%- icon(industryMeta(p.industry).icon, 18) %></span>
+              <div class="grow">
+                <a href="/forums/post/<%= p.id %>"><strong><%= p.title %></strong></a>
+                <br><span class="small muted"><%= p.industry %> · <%= p.replies %> repl<%= p.replies === 1 ? 'y' : 'ies' %> · <%= p.name %></span>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+        <% if (type === 'all' && results.forums.length >= 6) { %>
+          <a class="link" href="/search?q=<%= encodeURIComponent(q) %>&type=forums">All matching posts →</a>
+        <% } %>
+      </section>
+    <% } %>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

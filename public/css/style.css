@@ -1631,3 +1631,91 @@ a { color: var(--cobalt); }
 .ph-banner .ph-title em { color: var(--lime); }
 /* Utility pages (requests, badges, resume, notifications, profile): plain blue bold, no cursive. */
 .ph--plain .ph-title em, .ph--compact .ph-title em { font-family: inherit; font-style: normal; font-weight: 800; color: var(--cobalt); }
+
+/* ---------- Career questions, answers and site-wide search ---------- */
+/* Shared bits these pages needed that the rest of the app did not have yet. */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1.5px solid var(--line-strong);
+  color: var(--violet-ink); padding: 7px 15px; border-radius: 99px; font-weight: 700; font-size: .86rem; }
+.chip:hover { border-color: var(--violet); text-decoration: none; }
+.chip.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+
+.form-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 22px; box-shadow: var(--shadow); display: grid; gap: 18px; margin-top: 18px; }
+.form-card .field label { display: block; font-size: .75rem; font-weight: 900; text-transform: uppercase;
+  letter-spacing: .04em; margin-bottom: 6px; color: var(--violet-ink); }
+.field textarea { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 4px;
+  font: inherit; color: var(--violet-ink); background: #fff; resize: vertical; }
+.field textarea:focus { border-color: var(--violet); outline: 3px solid var(--violet-wash); }
+.hint { font-size: .82rem; color: var(--violet-muted); margin: 6px 0 0; }
+.alert { padding: 12px 14px; border-radius: var(--radius); margin: 16px 0; font-weight: 600; }
+.alert-error { background: var(--danger-wash); color: var(--danger); border: 1px solid var(--danger); }
+.crumbs { font-size: .86rem; margin: 0 0 14px; }
+.section-h { font-size: 1.1rem; margin: 30px 0 12px; }
+.inline-form { display: inline; }
+.push-right { margin-left: auto; }
+.role-pill { background: var(--green-tint); color: var(--green-ink); font-size: .7rem; font-weight: 800;
+  padding: 2px 8px; border-radius: 99px; margin-left: 6px; }
+
+/* Visibility picker on the ask form */
+.vis-choice { border: 0; padding: 0; margin: 0; }
+.vis-choice legend { font-size: .75rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--violet-ink); margin-bottom: 8px; padding: 0; }
+.vis-option { display: flex; gap: 11px; align-items: flex-start; border: 1.5px solid var(--line);
+  border-radius: var(--radius); padding: 13px 14px; margin-bottom: 9px; cursor: pointer; }
+.vis-option:hover { border-color: var(--line-strong); }
+.vis-option:has(input:checked) { border: 2px solid var(--violet); background: var(--violet-wash); }
+.vis-option:has(input:focus-visible) { outline: 3px solid var(--orange); }
+.vis-option input { margin-top: 3px; flex-shrink: 0; }
+.vis-copy { display: grid; gap: 3px; }
+.vis-copy strong { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Question list */
+.q-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 10px 0 18px; }
+.q-list { list-style: none; padding: 0; margin: 14px 0 0; }
+.q-item { display: flex; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.q-count { flex-shrink: 0; width: 64px; text-align: center; color: var(--violet-muted); }
+.q-count strong { display: block; font-size: 1.3rem; color: var(--violet-ink); line-height: 1.1; }
+.q-count span { font-size: .72rem; }
+.q-item.is-solved .q-count strong { color: var(--green-ink); }
+.q-title { font-size: 1.05rem; margin: 0 0 4px; }
+.q-snippet { margin: 0 0 6px; color: var(--violet-muted); font-size: .92rem; }
+.q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.q-badge-solved { display: inline-flex; align-items: center; gap: 4px; background: var(--green-tint);
+  color: var(--green-ink); font-size: .72rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; }
+.q-badge-private { display: inline-flex; align-items: center; gap: 4px; background: var(--orange-wash);
+  color: var(--orange-ink); font-size: .72rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; }
+
+/* One question */
+.q-detail { border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+.q-detail h1 { margin-bottom: 8px; }
+.q-body { margin-top: 16px; white-space: pre-wrap; }
+.q-owner-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px;
+  padding-top: 14px; border-top: 1px dashed var(--line); }
+.a-list { list-style: none; padding: 0; margin: 0; }
+.a-item { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 14px; background: var(--surface); }
+.a-item.is-accepted { border: 2px solid var(--green); background: #FBFFF4; }
+.a-accepted-flag { display: inline-flex; align-items: center; gap: 6px; color: var(--green-ink);
+  font-weight: 800; font-size: .82rem; margin: 0 0 10px; }
+.a-head { display: flex; gap: 11px; align-items: flex-start; }
+.a-body { margin: 12px 0 0; white-space: pre-wrap; }
+.a-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+
+/* Search */
+.search-h { margin-bottom: 14px; }
+.search-bar { display: flex; align-items: center; gap: 10px; background: var(--surface);
+  border: 1.5px solid var(--line-strong); border-radius: 99px; padding: 7px 8px 7px 18px; max-width: 720px; }
+.search-bar:focus-within { border-color: var(--violet); outline: 3px solid var(--violet-wash); }
+.search-bar input { flex: 1; border: 0; outline: 0; font: inherit; background: transparent; color: var(--violet-ink); min-width: 0; }
+.search-bar .btn { flex-shrink: 0; }
+.search-count { color: var(--violet-muted); font-size: .9rem; margin: 16px 0 4px; }
+.search-group { margin-top: 26px; }
+.search-group h2 { font-size: 1rem; margin-bottom: 4px; }
+.search-empty { margin-top: 22px; display: grid; gap: 10px; }
+
+@media (max-width: 640px) {
+  .q-item { gap: 12px; }
+  .q-count { width: 48px; }
+  .q-toolbar { align-items: stretch; }
+  .search-bar { flex-wrap: wrap; border-radius: var(--radius-lg); }
+}

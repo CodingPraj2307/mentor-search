@@ -27,6 +27,8 @@ flowchart TB
             R3["mentorship.js<br/>requests · saved · resume reviews"]
             R4["sessions.js<br/>booking · chat · reviews"]
             R5["community.js<br/>forums · reports"]
+            R9["questions.js<br/>Q&A · visibility"]
+            R10["search.js<br/>site-wide search"]
             R6["main.js<br/>dashboard · profile · notifications"]
             R7["admin.js<br/>moderation · users · audit"]
             R8["assistant.js<br/>Em"]
@@ -41,7 +43,7 @@ flowchart TB
     end
 
     subgraph data["Persistence"]
-        DB[("SQLite<br/>17 tables<br/>db.js")]
+        DB[("SQLite<br/>19 tables<br/>db.js")]
     end
 
     EXT["Jitsi Meet<br/>video rooms"]

@@ -53,6 +53,11 @@ On the login page you can click any demo email to fill in the form.
 - **Resume review requests**: students send a pasted resume to one of their mentors. The mentor returns written feedback and a 1–5 readiness score.
 - **Email notifications**: every in-app notification is also written to an email outbox for users who opted in (users can turn this off in settings). Admins can read the outbox at `/admin/emails`. A production deployment would connect an SMTP provider to deliver these.
 
+### Career questions and search
+- **Career questions (Q&A)**: students ask, members answer, and the asker marks the one answer that helped. Mentor answers are labelled. Everything goes through the same auto-moderation as the forums.
+- **Public or private questions**: each question is public to members, or private to the asker and the mentors they are connected to. The rule lives in one place (`lib/services.js`) and is applied by the list, the page and search alike, so a private question cannot leak. Someone who may not read one gets a 404 rather than a page confirming it exists.
+- **Site-wide search** (`/search`): mentors, questions and forum posts together, filterable by type. LIKE wildcards in the query are escaped, and question results are filtered in SQL by the same visibility rule.
+
 ### Engagement features
 - **Pick-3 onboarding**: new students choose at least three fields of interest, can add skill tags, and are then shown matched mentors right away.
 - **Saved mentors**: students can bookmark mentor cards to come back to later (`/saved`).
@@ -79,7 +84,7 @@ On the login page you can click any demo email to fill in the form.
 ## Architecture
 ```
 server.js            Express setup, security headers, sessions, view helpers
-db.js                SQLite schema (17 tables) + query helpers
+db.js                SQLite schema (19 tables) + query helpers
 seed.js              Fictional demo data
 lib/security.js      Password hashing, auth/role middleware, CSRF, login throttling
 lib/session-store.js Stores login sessions in SQLite
@@ -90,7 +95,7 @@ public/              CSS + small JavaScript (works without JS; JS adds live chat
 test/app.test.js     End-to-end tests
 ```
 
-**Database tables (17):** users, profiles, availability, mentorship_requests, sessions, session_messages, reviews, forum_groups, forum_posts, forum_replies, resume_reviews, reports, notifications, email_outbox, audit_log, saved_mentors, web_sessions.
+**Database tables (19):** users, profiles, availability, mentorship_requests, sessions, session_messages, reviews, forum_groups, forum_posts, forum_replies, resume_reviews, reports, notifications, email_outbox, audit_log, saved_mentors, questions, answers, web_sessions.
 
 ### Design documents
 | Document | What it covers |

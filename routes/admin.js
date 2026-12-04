@@ -111,6 +111,8 @@ function describeTarget(r) {
     forum_post: () => one('SELECT p.id, p.title, p.body, p.hidden, u.name AS author, p.user_id FROM forum_posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?', r.target_id),
     forum_reply: () => one('SELECT p.id, p.body, p.hidden, p.post_id, u.name AS author, p.user_id FROM forum_replies p JOIN users u ON u.id = p.user_id WHERE p.id = ?', r.target_id),
     message: () => one('SELECT m.id, m.body, m.hidden, m.session_id, u.name AS author, m.sender_id AS user_id FROM session_messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?', r.target_id),
+    question: () => one('SELECT q.id, q.title, q.body, q.hidden, q.visibility, u.name AS author, q.user_id FROM questions q JOIN users u ON u.id = q.user_id WHERE q.id = ?', r.target_id),
+    answer: () => one('SELECT a.id, a.body, a.hidden, a.question_id, u.name AS author, a.user_id FROM answers a JOIN users u ON u.id = a.user_id WHERE a.id = ?', r.target_id),
   };
   return (map[r.target_type] || (() => null))();
 }
@@ -129,7 +131,7 @@ router.post('/reports/:id', (req, res) => {
   const r = one('SELECT * FROM reports WHERE id = ?', req.params.id);
   if (!r) return res.redirect('/admin/reports');
   const action = req.body.action;
-  const table = { review: 'reviews', forum_post: 'forum_posts', forum_reply: 'forum_replies', message: 'session_messages' }[r.target_type];
+  const table = { review: 'reviews', forum_post: 'forum_posts', forum_reply: 'forum_replies', message: 'session_messages', question: 'questions', answer: 'answers' }[r.target_type];
   const notes = String(req.body.notes || '').slice(0, 500);
   if (action === 'hide' && table) {
     run(`UPDATE ${table} SET hidden = 1 WHERE id = ?`, r.target_id);

@@ -20,14 +20,15 @@
   const nav = role === 'admin' ? [
     ['grid', 'Overview', '/admin', true], ['people', 'Users', '/admin/users'], ['flag', 'Reports', '/admin/reports'],
     ['calendar', 'Sessions & Reviews', '/admin/sessions'], ['mail', 'Emails', '/admin/emails'], ['list', 'Audit Log', '/admin/audit'],
-    ['search', 'Browse Mentors', '/mentors'], ['chat', 'Community', '/forums'] ]
+    ['search', 'Browse Mentors', '/mentors'], ['chat', 'Community', '/forums'], ['doc', 'Questions', '/questions'] ]
   : role === 'mentor' ? [
     ['discover', 'Discover', '/dashboard'], ['people', 'My Mentees', '/requests'], ['calendar', 'Sessions', '/sessions'],
-    ['clock', 'Availability', '/availability'], ['doc', 'Resume Reviews', '/resume'], ['chat', 'Community', '/forums'], ['medal', 'Badges', '/badges'] ]
+    ['clock', 'Availability', '/availability'], ['doc', 'Resume Reviews', '/resume'], ['chat', 'Community', '/forums'],
+    ['discover', 'Questions', '/questions'], ['medal', 'Badges', '/badges'] ]
   : [
     ['discover', 'Discover', '/dashboard'], ['search', 'Find Mentors', '/mentors'], ['people', 'My Mentors', '/requests'],
     ['calendar', 'Sessions', '/sessions'], ['bookmark', 'Saved', '/saved'], ['doc', 'Resume Reviews', '/resume'],
-    ['chat', 'Community', '/forums'], ['medal', 'Badges', '/badges'] ];
+    ['chat', 'Community', '/forums'], ['discover', 'Questions', '/questions'], ['medal', 'Badges', '/badges'] ];
   const cta = role === 'admin' ? ['flag', 'Review Reports', '/admin/reports'] : role === 'mentor' ? ['plus', 'Add Availability', '/availability'] : ['search', 'Find a Mentor', '/mentors'];
 %>
 <header class="site-header ss-header">
@@ -49,10 +50,10 @@
       </details>
       <a href="/forums" class="nav-link <%= path.startsWith('/forums') ? 'active' : '' %>">Community <span class="new-pill">New</span></a>
     </div>
-    <form class="nav-search" action="/mentors" method="get" role="search">
+    <form class="nav-search" action="/search" method="get" role="search">
       <%- include('icon', { name: 'search', size: 18 }) %>
       <label class="sr-only" for="nav-q">Search</label>
-      <input id="nav-q" name="q" type="search" placeholder="Search mentors, fields, skills, and more" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
+      <input id="nav-q" name="q" type="search" placeholder="Search mentors, questions, and forums" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
     </form>
     <nav class="main-nav ss-right" aria-label="Account">
       <a class="nav-link" href="<%= cta[2] %>"><%= role === 'mentee' ? 'My Mentors' : role === 'mentor' ? 'My Mentees' : 'Reports' %></a>
@@ -125,10 +126,10 @@
         <% } %>
       </div>
     </div>
-    <form class="nav-search" action="/mentors" method="get" role="search">
+    <form class="nav-search" action="/search" method="get" role="search">
       <span aria-hidden="true">⌕</span>
       <label class="sr-only" for="nav-q">Search</label>
-      <input id="nav-q" name="q" type="search" placeholder="Search mentors, fields, skills, and more" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
+      <input id="nav-q" name="q" type="search" placeholder="Search mentors, questions, and forums" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
     </form>
     <button class="nav-toggle" aria-expanded="false" aria-controls="main-nav" data-nav-toggle><span class="sr-only">Menu</span><%- icon('menu', 22) %></button>
     <nav id="main-nav" class="main-nav" aria-label="Main">

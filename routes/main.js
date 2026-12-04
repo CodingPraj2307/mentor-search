@@ -242,7 +242,7 @@ router.get('/report', requireLogin, (req, res) => {
 });
 
 router.post('/report', requireLogin, (req, res) => {
-  const types = ['user', 'review', 'forum_post', 'forum_reply', 'message'];
+  const types = ['user', 'review', 'forum_post', 'forum_reply', 'message', 'question', 'answer'];
   const { target_type: type, reason } = req.body;
   const id = parseInt(req.body.target_id, 10);
   if (!types.includes(type) || !id || !REPORT_REASONS.includes(reason)) {

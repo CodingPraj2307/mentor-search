@@ -1,0 +1,91 @@
+<%- include('../partials/header') %>
+<section class="container narrow pad-lg">
+  <p class="crumbs"><a class="link" href="/questions">← All questions</a></p>
+
+  <article class="q-detail">
+    <h1><%= q.title %></h1>
+    <p class="q-meta small muted">
+      <span class="tag"><%= q.industry %></span>
+      <% if (solved) { %><span class="q-badge-solved"><%- icon('check', 13) %> Answered</span><% } %>
+      <% if (q.visibility === 'private') { %><span class="q-badge-private"><%- icon('lock', 13) %> Private</span><% } %>
+      asked by <a class="link" href="/users/<%= q.user_id %>"><%= q.name %></a> · <%= fmtDateTime(q.created_at) %>
+    </p>
+    <div class="prose q-body"><%= q.body %></div>
+
+    <% if (isAuthor) { %>
+      <div class="q-owner-bar">
+        <form method="post" action="/questions/<%= q.id %>/visibility" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="visibility" value="<%= q.visibility === 'private' ? 'public' : 'private' %>">
+          <button class="btn btn-sm btn-ghost" type="submit">
+            <% if (q.visibility === 'private') { %><%- icon('globe', 15) %> Make public<% } else { %><%- icon('lock', 15) %> Make private<% } %>
+          </button>
+        </form>
+        <span class="small muted">
+          <% if (q.visibility === 'private') { %>Only you and your mentors can see this.
+          <% } else { %>Every member can see this.<% } %>
+        </span>
+        <form method="post" action="/questions/<%= q.id %>/delete" class="inline-form push-right"
+              onsubmit="return confirm('Delete this question and its answers? This cannot be undone.')">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost danger" type="submit">Delete</button>
+        </form>
+      </div>
+    <% } else { %>
+      <p class="small"><a class="link muted" href="/report?type=question&id=<%= q.id %>"><%- icon('flag', 13) %> Report this question</a></p>
+    <% } %>
+  </article>
+
+  <h2 class="section-h"><%= answers.length %> <%= answers.length === 1 ? 'answer' : 'answers' %></h2>
+
+  <% if (!answers.length) { %>
+    <p class="empty">No answers yet. <% if (currentUser.role === 'mentor') { %>You could be the first.<% } %></p>
+  <% } %>
+
+  <ul class="a-list">
+    <% answers.forEach(a => { %>
+      <li class="a-item <%= a.is_accepted ? 'is-accepted' : '' %>" id="answer-<%= a.id %>">
+        <% if (a.is_accepted) { %>
+          <p class="a-accepted-flag"><%- icon('check', 15) %> This is the answer that helped</p>
+        <% } %>
+        <div class="a-head">
+          <span class="avatar sm" style="background:<%= a.avatar_color || '#3559e0' %>"><%= initials(a.name) %></span>
+          <div class="grow">
+            <a class="link" href="/users/<%= a.user_id %>"><strong><%= a.name %></strong></a>
+            <% if (a.role === 'mentor') { %><span class="role-pill">Mentor</span><% } %>
+            <br>
+            <span class="small muted">
+              <% if (a.job_title) { %><%= a.job_title %><% if (a.company) { %> at <%= a.company %><% } %> · <% } %>
+              <%= fmtDateTime(a.created_at) %>
+            </span>
+          </div>
+        </div>
+        <div class="prose a-body"><%= a.body %></div>
+        <div class="a-foot small">
+          <% if (isAuthor && !a.is_accepted) { %>
+            <form method="post" action="/questions/<%= q.id %>/accept/<%= a.id %>" class="inline-form">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-sm" type="submit"><%- icon('check', 14) %> This one helped</button>
+            </form>
+          <% } %>
+          <% if (a.user_id !== currentUser.id) { %>
+            <a class="link muted" href="/report?type=answer&id=<%= a.id %>"><%- icon('flag', 13) %> Report</a>
+          <% } %>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+
+  <form method="post" action="/questions/<%= q.id %>/answers" class="form-card" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field">
+      <label for="a-body">Your answer</label>
+      <textarea id="a-body" name="body" rows="5" maxlength="4000" minlength="15" required
+                aria-describedby="a-body-help"
+                placeholder="<%= currentUser.role === 'mentor' ? 'Share what you actually did, not just advice in general.' : 'Add what you have found out so far.' %>"></textarea>
+      <p class="hint" id="a-body-help">15 characters or more. Keep contact details off the platform.</p>
+    </div>
+    <div class="form-actions"><button class="btn btn-green" type="submit">Post answer</button></div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

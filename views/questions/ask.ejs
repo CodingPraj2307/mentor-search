@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<section class="container narrow pad-lg">
+  <h1>Ask a question</h1>
+  <p class="lead">Professionals in your field answer these. The more specific you are, the better the answer.</p>
+
+  <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+  <form method="post" action="/questions" class="form-card" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+    <div class="field">
+      <label for="q-title">Your question</label>
+      <input id="q-title" name="title" type="text" value="<%= form.title %>" maxlength="140" minlength="10" required
+             placeholder="How do I choose between a CS degree and a bootcamp?"
+             aria-describedby="q-title-help">
+      <p class="hint" id="q-title-help">Ask it the way you would say it out loud. 10 characters or more.</p>
+    </div>
+
+    <div class="field">
+      <label for="q-body">Details</label>
+      <textarea id="q-body" name="body" rows="7" maxlength="4000" minlength="20" required
+                aria-describedby="q-body-help"
+                placeholder="What have you already tried or looked into? What are you deciding between?"><%= form.body %></textarea>
+      <p class="hint" id="q-body-help">Never include your phone number, address or social media handles.</p>
+    </div>
+
+    <div class="field">
+      <label for="q-industry">Field</label>
+      <select id="q-industry" name="industry" required>
+        <option value="">Choose a field…</option>
+        <% INDUSTRY_LIST.forEach(i => { %>
+          <option value="<%= i %>" <%= form.industry === i ? 'selected' : '' %>><%= i %></option>
+        <% }) %>
+      </select>
+      <p class="hint">This decides which mentors see it first.</p>
+    </div>
+
+    <fieldset class="field vis-choice">
+      <legend>Who can see this?</legend>
+      <label class="vis-option">
+        <input type="radio" name="visibility" value="public" <%= form.visibility !== 'private' ? 'checked' : '' %>>
+        <span class="vis-copy">
+          <strong><%- icon('globe', 15) %> Public</strong>
+          <span class="small muted">Any member can read and answer it. Other students learn from the answer too.</span>
+        </span>
+      </label>
+      <label class="vis-option">
+        <input type="radio" name="visibility" value="private" <%= form.visibility === 'private' ? 'checked' : '' %>>
+        <span class="vis-copy">
+          <strong><%- icon('lock', 15) %> Private</strong>
+          <span class="small muted">Only you and the mentors you are connected to can see it. Nobody else is told it exists.</span>
+        </span>
+      </label>
+      <p class="hint">You can change this at any time from the question itself.</p>
+    </fieldset>
+
+    <div class="form-actions">
+      <button class="btn btn-green" type="submit">Post question</button>
+      <a class="btn btn-ghost" href="/questions">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

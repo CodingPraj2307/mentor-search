@@ -165,6 +165,31 @@ function seed() {
       S.Aiden, M.Priya, S.Aiden, M.Hannah, S.Maya, M.Sofia);
     run('UPDATE users SET onboarded = 1');
 
+    // Career questions: a public one that has an accepted answer, a public one
+    // still open, and a private one that only Aiden and his mentors can see.
+    const ask = (userId, title, body, industry, visibility) => Number(
+      run('INSERT INTO questions (user_id, title, body, industry, visibility) VALUES (?, ?, ?, ?, ?)',
+        userId, title, body, industry, visibility).lastInsertRowid);
+    const answer = (questionId, userId, body, accepted) => run(
+      'INSERT INTO answers (question_id, user_id, body, is_accepted) VALUES (?, ?, ?, ?)',
+      questionId, userId, body, accepted ? 1 : 0);
+
+    const q1 = ask(S.Aiden, 'Is a computer science degree still worth it if I can already build things?',
+      'I have shipped two web apps and I am teaching myself React. People keep telling me a degree is optional now. I am not sure whether to apply to four-year programs or go straight to work.',
+      'Technology', 'public');
+    answer(q1, M.Priya, 'Both routes work, but they open different first doors. A degree gets your resume past filters at large companies and gives you four years to fail at things cheaply. Building on your own gets you hired faster at small companies that will look at your code. Since you already ship, apply to programs with co-op terms so you get both. Whatever you choose, keep shipping.', true);
+    answer(q1, M.David, 'I hire engineers without degrees, so it is genuinely possible. What I almost never hire is someone who cannot explain why they built something a particular way. Write up your two apps: the problem, what you tried, what broke.', false);
+
+    const q2 = ask(S.Maya, 'How early should I start shadowing if I want to apply to medical school?',
+      'I am a sophomore studying biology and I work part time as a CNA. I keep reading that shadowing hours matter but nobody says how many or when to start.',
+      'Healthcare', 'public');
+    answer(q2, M.Marcus, 'Your CNA work already counts as clinical experience, which many applicants lack, so you are ahead. Start shadowing now but keep it light, maybe one physician a semester across different specialties. Admissions committees look for sustained exposure over time rather than a block of hours the summer before you apply.', false);
+
+    const q3 = ask(S.Aiden, 'I think I am behind everyone else in my class. Is that normal?',
+      'Everyone in my robotics club seems to already know what they want to do. I change my mind every month and it is starting to stress me out.',
+      'Technology', 'private');
+    answer(q3, M.Priya, 'It is normal, and the people who look certain usually are not. I changed direction twice before my first job and once after. Changing your mind every month is what exploring looks like from the inside. Pick something to go deep on for one semester, then judge.', true);
+
     run(`INSERT INTO audit_log (admin_id, action, details) VALUES (?, 'System', 'Database seeded with demo data')`, adminId);
   });
   return true;
